@@ -153,42 +153,38 @@ export function CameraView({ hideChrome }: { hideChrome: (hide: boolean) => void
         // 3. Copy offscreen to visible
         dispCtx.drawImage(offscreen!, 0, 0);
 
-        // 3b. Draw drag indicator circle
-        if (isDraggingRef.current) {
-          dispCtx.save();
-          dispCtx.strokeStyle = 'rgba(255,255,255,0.3)';
-          dispCtx.lineWidth = 3;
-          dispCtx.beginPath();
-          dispCtx.arc(xx, xy, xSize * 1.5, 0, Math.PI * 2);
-          dispCtx.stroke();
-          dispCtx.restore();
-        }
-
         // 4. Draw magnifier on visible (reads from offscreen)
         const fx = focusPoint ? focusPoint.x : vw / 2;
         const fy = focusPoint ? focusPoint.y : vh / 2;
         drawMagnifier(dispCtx, offscreen!, fx, fy, vw);
 
-        // 5. Pulsing tricolor indicator + instruction text
+        // 5. Animated tricolor ring — shown while dragging or during initial pulse
         const elapsed = Date.now() - pulseStateRef.current.startTime;
-        if (elapsed < 3600) {
-          const cycleLen = 600;
-          const cyclePos = elapsed % cycleLen;
-          const showPulse = cyclePos < 400;
+        const isPulsing = elapsed < 3600;
+        const dragging = isDraggingRef.current;
 
-          if (showPulse) {
-            const fadeIn  = Math.min(1, cyclePos / 80);
-            const fadeOut = Math.min(1, (400 - cyclePos) / 80);
-            const opacity = Math.min(fadeIn, fadeOut);
+        if (dragging || isPulsing) {
+          // For initial pulse: flash on/off; while dragging: always visible
+          let opacity = 1;
+          if (isPulsing && !dragging) {
+            const cycleLen = 600;
+            const cyclePos = elapsed % cycleLen;
+            if (cyclePos >= 400) { opacity = 0; } else {
+              const fadeIn  = Math.min(1, cyclePos / 80);
+              const fadeOut = Math.min(1, (400 - cyclePos) / 80);
+              opacity = Math.min(fadeIn, fadeOut);
+            }
+          }
 
-            const pulseRadius = xSize * 2.8;
+          if (opacity > 0) {
+            const pulseRadius = xSize * 1.8;
             const rotation = (elapsed / 1200) * Math.PI * 2;
             const segAngle = (Math.PI * 2) / 6;
             const colors = ['#DD1111', '#FFFFFF', '#009B3A', '#DD1111', '#FFFFFF', '#009B3A'];
             const strokeW = Math.max(4, xSize * 0.13);
 
             dispCtx.save();
-            dispCtx.globalAlpha = opacity;
+            dispCtx.globalAlpha = dragging ? 0.7 : opacity;
             dispCtx.lineWidth = strokeW;
             dispCtx.lineCap = 'butt';
 
@@ -201,16 +197,17 @@ export function CameraView({ hideChrome }: { hideChrome: (hide: boolean) => void
               dispCtx.stroke();
             }
 
-            // Instruction text below the circle
-            const fontSize = Math.max(14, xSize * 0.35);
-            dispCtx.font = `600 ${fontSize}px system-ui, sans-serif`;
-            dispCtx.textAlign = 'center';
-            dispCtx.textBaseline = 'top';
-            dispCtx.fillStyle = '#ffffff';
-            dispCtx.shadowColor = 'rgba(0,0,0,0.7)';
-            dispCtx.shadowBlur = 8;
-            dispCtx.fillText('2. Tedd fel az X-et!', xx, xy + pulseRadius + strokeW + fontSize * 0.4);
-            dispCtx.shadowBlur = 0;
+            // Instruction text only during initial pulse (not while dragging)
+            if (isPulsing && !dragging) {
+              const fontSize = Math.max(14, xSize * 0.35);
+              dispCtx.font = `600 ${fontSize}px system-ui, sans-serif`;
+              dispCtx.textAlign = 'center';
+              dispCtx.textBaseline = 'top';
+              dispCtx.fillStyle = '#ffffff';
+              dispCtx.shadowColor = 'rgba(0,0,0,0.7)';
+              dispCtx.shadowBlur = 8;
+              dispCtx.shadowBlur = 0;
+            }
 
             dispCtx.restore();
           }
@@ -352,9 +349,9 @@ export function CameraView({ hideChrome }: { hideChrome: (hide: boolean) => void
             {/* Capture mode: instructional text + shutter button overlaid on camera */}
             {!isEditor && (
               <>
-                <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-10">
+                <div className="absolute inset-x-0 bottom-[104px] flex justify-center pointer-events-none z-10">
                   <span
-                    className="text-white text-2xl font-semibold text-center px-6"
+                    className="text-white text-2xl font-semibold text-center px-5 py-2 rounded-xl bg-black/10"
                     style={{ textShadow: '0 2px 8px rgba(0,0,0,0.7), 0 0 2px rgba(0,0,0,0.5)' }}
                   >
                     1. Fotózd le a papírt!
@@ -396,6 +393,18 @@ export function CameraView({ hideChrome }: { hideChrome: (hide: boolean) => void
                 </svg>
                 Vissza
               </button>
+            )}
+
+            {/* Editor mode: instruction text at bottom of canvas */}
+            {isEditor && (
+              <div className="absolute inset-x-0 bottom-3 flex justify-center pointer-events-none z-10">
+                <span
+                  className="text-white text-2xl font-semibold text-center px-5 py-2 rounded-xl bg-black/10"
+                  style={{ textShadow: '0 2px 8px rgba(0,0,0,0.7), 0 0 2px rgba(0,0,0,0.5)' }}
+                >
+                  2. Tedd fel az X-et!
+                </span>
+              </div>
             )}
 
             {isEditor && isConfigOpen && (

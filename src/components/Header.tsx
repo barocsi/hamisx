@@ -18,9 +18,10 @@ function EmailImage() {
     ctx.clearRect(0, 0, w, h);
     ctx.font = '11px system-ui, sans-serif';
     ctx.fillStyle = '#a1a1aa';
+    ctx.textAlign = 'right';
     // Split to frustrate simple OCR scrapers
     const parts = ['in', 'fo', '@', 'ham', 'isx', '.c', 'om'];
-    ctx.fillText(parts.join(''), 0, 12);
+    ctx.fillText(parts.join(''), w, 12);
   }, []);
 
   const handleClick = useCallback(() => {
