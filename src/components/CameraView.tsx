@@ -18,6 +18,7 @@ export function CameraView({ hideChrome }: { hideChrome: (hide: boolean) => void
   const [xThickness, setXThickness] = useState(1.5);
   const [randomness, setRandomness] = useState(0.0);
   const [contrast, setContrast] = useState(0.5);
+  const [isConfigOpen, setIsConfigOpen] = useState(false);
   const [xPos, setXPos] = useState<{ x: number; y: number } | null>(null);
   const [focusPoint, setFocusPoint] = useState<{ x: number; y: number } | null>(null);
   const isDraggingRef = useRef(false);
@@ -306,22 +307,49 @@ export function CameraView({ hideChrome }: { hideChrome: (hide: boolean) => void
               onPointerCancel={handlePointerUp}
               className="absolute touch-none"
             />
+
+            {isConfigOpen && (
+              <div className="absolute inset-x-0 bottom-0 z-10">
+                <ControlBar
+                  seed={seed}
+                  onRegenerate={() => setSeed(randomSeed())}
+                  onScaleUp={() => setXScale((s) => Math.min(s + 0.25, 4.0))}
+                  onScaleDown={() => setXScale((s) => Math.max(s - 0.25, 0.25))}
+                  onThicken={() => setXThickness((t) => Math.min(t + 0.25, 4.0))}
+                  onThin={() => setXThickness((t) => Math.max(t - 0.25, 0.25))}
+                  onMoreRandom={() => setRandomness((r) => Math.min(r + 0.1, 1.0))}
+                  onLessRandom={() => setRandomness((r) => Math.max(r - 0.1, 0.0))}
+                  onMoreContrast={() => setContrast((c) => Math.min(c + 0.1, 1.0))}
+                  onLessContrast={() => setContrast((c) => Math.max(c - 0.1, 0.0))}
+                  onSave={handleSave}
+                  onFullscreen={toggleFullscreen}
+                  isFullscreen={isFullscreen}
+                  isConfigOpen={isConfigOpen}
+                  onConfigOpenChange={setIsConfigOpen}
+                />
+              </div>
+            )}
           </div>
-          <ControlBar
-            seed={seed}
-            onRegenerate={() => setSeed(randomSeed())}
-            onScaleUp={() => setXScale((s) => Math.min(s + 0.25, 4.0))}
-            onScaleDown={() => setXScale((s) => Math.max(s - 0.25, 0.25))}
-            onThicken={() => setXThickness((t) => Math.min(t + 0.25, 4.0))}
-            onThin={() => setXThickness((t) => Math.max(t - 0.25, 0.25))}
-            onMoreRandom={() => setRandomness((r) => Math.min(r + 0.1, 1.0))}
-            onLessRandom={() => setRandomness((r) => Math.max(r - 0.1, 0.0))}
-            onMoreContrast={() => setContrast((c) => Math.min(c + 0.1, 1.0))}
-            onLessContrast={() => setContrast((c) => Math.max(c - 0.1, 0.0))}
-            onSave={handleSave}
-            onFullscreen={toggleFullscreen}
-            isFullscreen={isFullscreen}
-          />
+
+          {!isConfigOpen && (
+            <ControlBar
+              seed={seed}
+              onRegenerate={() => setSeed(randomSeed())}
+              onScaleUp={() => setXScale((s) => Math.min(s + 0.25, 4.0))}
+              onScaleDown={() => setXScale((s) => Math.max(s - 0.25, 0.25))}
+              onThicken={() => setXThickness((t) => Math.min(t + 0.25, 4.0))}
+              onThin={() => setXThickness((t) => Math.max(t - 0.25, 0.25))}
+              onMoreRandom={() => setRandomness((r) => Math.min(r + 0.1, 1.0))}
+              onLessRandom={() => setRandomness((r) => Math.max(r - 0.1, 0.0))}
+              onMoreContrast={() => setContrast((c) => Math.min(c + 0.1, 1.0))}
+              onLessContrast={() => setContrast((c) => Math.max(c - 0.1, 0.0))}
+              onSave={handleSave}
+              onFullscreen={toggleFullscreen}
+              isFullscreen={isFullscreen}
+              isConfigOpen={isConfigOpen}
+              onConfigOpenChange={setIsConfigOpen}
+            />
+          )}
         </>
       )}
     </>

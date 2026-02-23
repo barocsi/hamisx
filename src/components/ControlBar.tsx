@@ -1,5 +1,3 @@
-import { useState } from 'react';
-
 interface ControlBarProps {
   seed: number;
   onRegenerate: () => void;
@@ -14,6 +12,8 @@ interface ControlBarProps {
   onSave: () => void;
   onFullscreen: () => void;
   isFullscreen: boolean;
+  isConfigOpen: boolean;
+  onConfigOpenChange: (open: boolean) => void;
 }
 
 function IconButton({
@@ -128,17 +128,17 @@ export function ControlBar({
   onSave,
   onFullscreen,
   isFullscreen,
+  isConfigOpen,
+  onConfigOpenChange,
 }: ControlBarProps) {
-  const [isConfigOpen, setIsConfigOpen] = useState(false);
-
   return (
-    <div className="w-full shrink-0 bg-zinc-900/95 backdrop-blur border-t border-zinc-800/60 px-2 py-2">
+    <div className="w-full shrink-0 bg-zinc-900/75 backdrop-blur border-t border-zinc-800/60 px-2 py-2">
       {/* Mobile: accordion + photo */}
       <div className="md:hidden">
         <div className="flex items-stretch gap-2">
           <WideButton
             label="X konfigurálása"
-            onClick={() => setIsConfigOpen((v) => !v)}
+            onClick={() => onConfigOpenChange(!isConfigOpen)}
             icon={
               <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <line x1="4" y1="21" x2="4" y2="14" />
@@ -170,8 +170,18 @@ export function ControlBar({
         </div>
 
         {isConfigOpen && (
-          <div className="mt-2 flex flex-col gap-2">
+          <div className="mt-2">
             <div className="flex items-center gap-2 overflow-x-auto whitespace-nowrap [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              <ButtonGroup label="Váltogasd">
+                <IconButton label="Váltogasd" onClick={onRegenerate} compact>
+                  <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M23 4v6h-6" />
+                    <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" />
+                  </svg>
+                  <span className="text-[10px] tabular-nums opacity-80">{seed}</span>
+                </IconButton>
+              </ButtonGroup>
+
               <ButtonGroup label="Méret">
                 <IconButton label="Kisebb" onClick={onScaleDown} compact>
                   <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
@@ -200,10 +210,8 @@ export function ControlBar({
                   </svg>
                 </IconButton>
               </ButtonGroup>
-            </div>
 
-            <div className="flex items-center gap-2 overflow-x-auto whitespace-nowrap [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-              <ButtonGroup label="Véletlenszerű">
+              <ButtonGroup label="Összevissza">
                 <IconButton label="Kevesebb" onClick={onLessRandom} compact>
                   <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                     <polyline points="6 9 12 15 18 9" />
@@ -274,7 +282,7 @@ export function ControlBar({
           </IconButton>
         </ButtonGroup>
 
-        <ButtonGroup label="Véletlenszerű">
+        <ButtonGroup label="Összevissza">
           <IconButton label="Kevesebb" onClick={onLessRandom} compact>
             <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <polyline points="6 9 12 15 18 9" />
