@@ -73,11 +73,11 @@ export function SplashScreen({ onStart }: { onStart: () => void }) {
             </li>
             <li className="flex items-start gap-2">
               <span className="flex-shrink-0 w-6 h-6 rounded-full bg-zinc-700 flex items-center justify-center text-green-400 font-bold text-xs">2</span>
-              <span>Tedd rá a hamis X-et (a következő oldalon) és mentsd le</span>
+              <span>Tedd rá a hamis X-et (a következő oldalon) és készíts képernyőképet (!🚨!), az a fotók közé megy!</span>
             </li>
             <li className="flex items-start gap-2">
               <span className="flex-shrink-0 w-6 h-6 rounded-full bg-zinc-700 flex items-center justify-center text-green-400 font-bold text-xs">3</span>
-              <span>Ezek után a valódi szavazatodat (tényleg a papíron) add le másra</span>
+              <span>Ezek után a valódi szavazatodat (tényleg a papíron) add le másra!</span>
             </li>
             <li className="flex items-start gap-2">
               <span className="flex-shrink-0 w-6 h-6 rounded-full bg-zinc-700 flex items-center justify-center text-green-400 font-bold text-xs">4</span>

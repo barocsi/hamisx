@@ -11,7 +11,6 @@ interface ControlBarProps {
   onMoreContrast: () => void;
   onLessContrast: () => void;
   onSave: () => void;
-  onShare?: () => void;
   onFullscreen: () => void;
   isFullscreen: boolean;
   isConfigOpen: boolean;
@@ -139,19 +138,6 @@ function DownloadIcon({ className }: { className?: string }) {
   );
 }
 
-/** Share icon SVG */
-function ShareIcon({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <circle cx="18" cy="5" r="3" />
-      <circle cx="6" cy="12" r="3" />
-      <circle cx="18" cy="19" r="3" />
-      <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" />
-      <line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
-    </svg>
-  );
-}
-
 export function ControlBar({
   mode = 'editor',
   seed,
@@ -165,7 +151,6 @@ export function ControlBar({
   onMoreContrast,
   onLessContrast,
   onSave,
-  onShare,
   onFullscreen,
   isFullscreen,
   isConfigOpen,
@@ -183,20 +168,12 @@ export function ControlBar({
     );
   }
 
-  // Editor mode: share + save buttons
+  // Editor mode: save button only
   const actionButtons = (
-    <div className="shrink-0 flex items-center gap-1">
-      {onShare && (
-        <IconButton label="Megosztás" onClick={onShare} tone="info" compact>
-          <ShareIcon className="w-6 h-6" />
-          <span className="text-[10px] font-semibold tracking-tight">Küldés</span>
-        </IconButton>
-      )}
-      <IconButton label="Mentés" onClick={onSave} tone="success" compact>
-        <DownloadIcon className="w-6 h-6" />
-        <span className="text-[10px] font-semibold tracking-tight">Mentés</span>
-      </IconButton>
-    </div>
+    <IconButton label="Mentés" onClick={onSave} tone="success" compact>
+      <DownloadIcon className="w-6 h-6" />
+      <span className="text-[10px] font-semibold tracking-tight">Mentés</span>
+    </IconButton>
   );
 
   return (

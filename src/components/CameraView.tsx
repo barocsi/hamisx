@@ -3,7 +3,6 @@ import { useCamera } from '../hooks/useCamera';
 import { useFullscreen } from '../hooks/useFullscreen';
 import { drawX, randomSeed } from '../utils/drawX';
 import { drawMagnifier } from '../utils/magnifier';
-import { captureAndSave, captureAndShare } from '../utils/capture';
 import { ControlBar } from './ControlBar';
 
 export function CameraView({ hideChrome }: { hideChrome: (hide: boolean) => void }) {
@@ -297,13 +296,25 @@ export function CameraView({ hideChrome }: { hideChrome: (hide: boolean) => void
     pulseStateRef.current.startTime = Date.now();
   }, [videoRef]);
 
-  // Save: export the offscreen canvas (photo + X composite)
+  // Save flow: instruction popup → fullscreen preview for screenshot
+  const [saveStep, setSaveStep] = useState<'idle' | 'instructions' | 'preview'>('idle');
+  const [screenshotUrl, setScreenshotUrl] = useState<string | null>(null);
+
   const handleSave = useCallback(() => {
-    if (offscreenRef.current) captureAndSave(offscreenRef.current);
+    setSaveStep('instructions');
   }, []);
 
-  const handleShare = useCallback(() => {
-    if (offscreenRef.current) captureAndShare(offscreenRef.current);
+  const handleSaveContinue = useCallback(() => {
+    const offscreen = offscreenRef.current;
+    if (!offscreen) return;
+    const url = offscreen.toDataURL('image/jpeg', 0.95);
+    setScreenshotUrl(url);
+    setSaveStep('preview');
+  }, []);
+
+  const handleSaveClose = useCallback(() => {
+    setSaveStep('idle');
+    setScreenshotUrl(null);
   }, []);
 
   // Back: return to capture mode
@@ -318,6 +329,40 @@ export function CameraView({ hideChrome }: { hideChrome: (hide: boolean) => void
     <>
       {/* Video element is always mounted so the ref is available when the stream arrives */}
       <video ref={videoRef} playsInline muted className="hidden" />
+
+      {/* Save flow: instruction popup */}
+      {saveStep === 'instructions' && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center px-6" onClick={handleSaveClose}>
+          <div className="max-w-sm text-center" onClick={(e) => e.stopPropagation()}>
+            <p
+              className="text-white text-lg font-semibold leading-relaxed mb-6 px-4 py-4 rounded-2xl bg-black/30"
+              style={{ textShadow: '0 2px 8px rgba(0,0,0,0.7), 0 0 2px rgba(0,0,0,0.5)' }}
+            >
+              Most a teljes képernyőt mutatjuk a kész (X)-elt fotóval, csinálj képernyőképet, hogy a fotóid közé mentse (így nem buksz le)! Ha kész vagy koppints a képre a visszatéréshez!
+            </p>
+            <button
+              onClick={handleSaveContinue}
+              className="px-8 py-3 rounded-xl bg-emerald-500/15 text-emerald-100 border border-emerald-400/25 hover:bg-emerald-500/25 active:scale-[0.97] transition text-lg font-semibold"
+            >
+              Tovább
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Save flow: fullscreen preview — tap to close */}
+      {saveStep === 'preview' && screenshotUrl && (
+        <div
+          className="fixed inset-0 z-50 bg-black flex items-center justify-center"
+          onClick={handleSaveClose}
+        >
+          <img
+            src={screenshotUrl}
+            alt="Képernyőkép"
+            className="max-w-full max-h-full object-contain"
+          />
+        </div>
+      )}
 
       {status === 'error' && (
         <div className="flex-1 flex items-center justify-center p-4 text-center">
@@ -426,7 +471,6 @@ export function CameraView({ hideChrome }: { hideChrome: (hide: boolean) => void
                   onMoreContrast={() => setContrast((c) => Math.min(c + 0.1, 1.0))}
                   onLessContrast={() => setContrast((c) => Math.max(c - 0.1, 0.0))}
                   onSave={handleSave}
-                  onShare={handleShare}
                   onFullscreen={toggleFullscreen}
                   isFullscreen={isFullscreen}
                   isConfigOpen={isConfigOpen}
@@ -450,7 +494,6 @@ export function CameraView({ hideChrome }: { hideChrome: (hide: boolean) => void
               onMoreContrast={() => setContrast((c) => Math.min(c + 0.1, 1.0))}
               onLessContrast={() => setContrast((c) => Math.max(c - 0.1, 0.0))}
               onSave={handleSave}
-              onShare={handleShare}
               onFullscreen={toggleFullscreen}
               isFullscreen={isFullscreen}
               isConfigOpen={isConfigOpen}
