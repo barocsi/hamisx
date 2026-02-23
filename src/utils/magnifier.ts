@@ -1,5 +1,5 @@
-const ZOOM = 4;
-const RADIUS = 70;
+const ZOOM = 3;
+const RADIUS = 140;
 
 export function drawMagnifier(
   displayCtx: CanvasRenderingContext2D,

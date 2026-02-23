@@ -21,20 +21,53 @@ function bezierPoint(
 }
 
 /**
- * Generate a seed-based base color in the blue-cyan range.
- * Returns [r, g, b] where the hue is randomized per seed.
+ * Generate a seed-based base color in typical ballpoint blue range.
  */
 function seedColor(rand: () => number): [number, number, number] {
-  // Base: blue-cyan pen ink — hue wanders between ~200° and ~230°
-  const r = 5 + Math.floor(rand() * 25);        // 5–30
-  const g = 40 + Math.floor(rand() * 60);        // 40–100  (cyan push)
-  const b = 140 + Math.floor(rand() * 50);       // 140–190
+  const r = 8 + Math.floor(rand() * 20);
+  const g = 25 + Math.floor(rand() * 35);
+  const b = 120 + Math.floor(rand() * 60);
   return [r, g, b];
 }
 
 /**
- * Draw a single pen stroke with non-uniform thickness and internal color noise.
- * Perpendicular gradient fill makes strokes darker in the center, lighter at edges.
+ * 1D value noise for smooth correlated wobble along the stroke.
+ */
+function valueNoise1D(t: number, frequency: number): number {
+  const scaledT = t * frequency;
+  const i0 = Math.floor(scaledT);
+  const i1 = i0 + 1;
+  const frac = scaledT - i0;
+  const smooth = frac * frac * (3 - 2 * frac);
+  const hash = (n: number) => {
+    let h = n * 374761393 + 668265263;
+    h = (h ^ (h >>> 13)) * 1274126177;
+    return ((h ^ (h >>> 16)) >>> 0) / 2147483648 - 1;
+  };
+  return hash(i0) + smooth * (hash(i1) - hash(i0));
+}
+
+/**
+ * Multi-octave fractal noise.
+ */
+function fractalNoise1D(t: number, baseFreq: number, octaves: number, seed: number): number {
+  let sum = 0;
+  let amp = 1;
+  let freq = baseFreq;
+  let maxAmp = 0;
+  for (let i = 0; i < octaves; i++) {
+    sum += valueNoise1D(t + seed * 7.3, freq) * amp;
+    maxAmp += amp;
+    amp *= 0.5;
+    freq *= 2;
+  }
+  return sum / maxAmp;
+}
+
+/**
+ * Draw a single ballpoint pen stroke using stamp-based ink deposition.
+ * Realistic texture via overlapping radial gradient stamps with
+ * correlated noise, pressure variation, and ballpoint artifacts.
  */
 function drawPenStroke(
   ctx: CanvasRenderingContext2D,
@@ -45,104 +78,119 @@ function drawPenStroke(
   cp2x: number, cp2y: number,
   x1: number, y1: number,
   baseWidth: number,
-  damp: number,
+  randomness: number,
   contrast: number,
 ) {
-  const steps = 60 + Math.floor(rand() * 30);
-
-  // Pre-compute pressure curve: non-uniform thickness
-  // Heavier toward start (pen lands), lighter at end (pen lifts)
-  const pressures: number[] = [];
-  // Low-frequency wave for organic thickness variation
-  const waveFreq = 1.5 + rand() * 2;
-  const wavePhase = rand() * Math.PI * 2;
-  for (let i = 0; i <= steps; i++) {
-    const t = i / steps;
-    // Envelope: ramp up fast, taper off at end
-    const envelope = Math.min(1, t * 5) * (1 - t * t * 0.3);
-    // Low-frequency wobble for natural thickness variation
-    const wave = Math.sin(t * Math.PI * waveFreq + wavePhase) * 0.12 * damp;
-    // Tiny high-freq jitter
-    const micro = (rand() - 0.5) * 0.06 * damp;
-    pressures.push(Math.max(0.3, Math.min(1.0, envelope + wave + micro)));
-  }
-
+  const steps = 120 + Math.floor(rand() * 60);
   const [br, bg, bb] = baseColor;
 
-  // Main stroke: overlapping short segments with perpendicular gradient
-  for (let i = 0; i < steps; i++) {
-    const t0 = i / steps;
-    const t1 = (i + 1) / steps;
+  // Per-stroke noise seeds so each stroke has independent wobble
+  const noiseOffsetX = rand() * 100;
+  const noiseOffsetY = rand() * 100;
+  const wobbleFreqX = 2 + rand() * 3;
+  const wobbleFreqY = 2 + rand() * 3;
+  const wobbleAmp = baseWidth * 0.15 * randomness;
 
-    const px0 = bezierPoint(x0, cp1x, cp2x, x1, t0);
-    const py0 = bezierPoint(y0, cp1y, cp2y, y1, t0);
-    const px1 = bezierPoint(x0, cp1x, cp2x, x1, t1);
-    const py1 = bezierPoint(y0, cp1y, cp2y, y1, t1);
+  // Pressure envelope: heavy start (landing), taper at end (lift-off)
+  const pressureCurve = (t: number): number => {
+    const attack = Math.min(1, t * 8);
+    const release = 1 - Math.pow(t, 2.5) * 0.4;
+    const midVar = 1 + fractalNoise1D(t, 3, 2, noiseOffsetX) * 0.15 * randomness;
+    return Math.max(0.1, attack * release * midVar);
+  };
 
-    // Very subtle perpendicular jitter (hand wobble, not noise)
-    const dx = px1 - px0;
-    const dy = py1 - py0;
-    const len = Math.sqrt(dx * dx + dy * dy) || 1;
-    const nx = -dy / len;
-    const ny = dx / len;
-    const jitter = (rand() - 0.5) * baseWidth * 0.08 * damp;
+  // Skip/grain — simulates paper texture resistance
+  const skipNoise = (t: number): number => {
+    return 1 - Math.max(0, fractalNoise1D(t, 15, 3, noiseOffsetY) * 0.3 * randomness);
+  };
 
-    const w = baseWidth * pressures[i];
+  // Main stamp pass
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    const pathX = bezierPoint(x0, cp1x, cp2x, x1, t);
+    const pathY = bezierPoint(y0, cp1y, cp2y, y1, t);
 
-    // Internal color noise: subtle per-segment variation
-    // Contrast darkens RGB and boosts alpha
-    const cDarken = 1 - contrast * 0.6; // at contrast=1, RGB × 0.4
-    const cr = Math.floor((br + Math.floor((rand() - 0.5) * 16 * damp)) * cDarken);
-    const cg = Math.floor((bg + Math.floor((rand() - 0.5) * 20 * damp)) * cDarken);
-    const cb = Math.floor((bb + Math.floor((rand() - 0.5) * 16 * damp)) * cDarken);
-    const alpha = Math.min(1.0, (0.7 + rand() * 0.2 * damp) + contrast * 0.3);
+    const wobbleX = fractalNoise1D(t, wobbleFreqX, 3, noiseOffsetX) * wobbleAmp;
+    const wobbleY = fractalNoise1D(t, wobbleFreqY, 3, noiseOffsetY) * wobbleAmp;
 
-    // Perpendicular gradient: darker center, lighter edges
-    const midX = (px0 + px1) / 2 + nx * jitter;
-    const midY = (py0 + py1) / 2 + ny * jitter;
-    const halfW = w / 2;
-    const grad = ctx.createLinearGradient(
-      midX - nx * halfW, midY - ny * halfW,
-      midX + nx * halfW, midY + ny * halfW,
-    );
-    const edgeAlpha = alpha * 0.3;
-    grad.addColorStop(0, `rgba(${cr}, ${cg}, ${cb}, ${edgeAlpha})`);
-    grad.addColorStop(0.5, `rgba(${cr}, ${cg}, ${cb}, ${alpha})`);
-    grad.addColorStop(1, `rgba(${cr}, ${cg}, ${cb}, ${edgeAlpha})`);
+    const px = pathX + wobbleX;
+    const py = pathY + wobbleY;
 
-    ctx.strokeStyle = grad;
-    ctx.lineWidth = w;
-    ctx.lineCap = 'round';
+    const pressure = pressureCurve(t);
+    const skip = skipNoise(t);
+    const stampAlpha = (0.18 + contrast * 0.15) * pressure * skip;
+    if (stampAlpha < 0.01) continue;
 
-    ctx.beginPath();
-    ctx.moveTo(px0 + nx * jitter, py0 + ny * jitter);
-    ctx.lineTo(px1 + nx * jitter, py1 + ny * jitter);
-    ctx.stroke();
+    const stampRadius = baseWidth * pressure * (0.8 + rand() * 0.3);
+    const cDarken = 1 - contrast * 0.5;
+    const cr = Math.floor((br + (rand() - 0.5) * 10 * randomness) * cDarken);
+    const cg = Math.floor((bg + (rand() - 0.5) * 10 * randomness) * cDarken);
+    const cb = Math.floor((bb + (rand() - 0.5) * 10 * randomness) * cDarken);
+
+    const grad = ctx.createRadialGradient(px, py, 0, px, py, stampRadius);
+    grad.addColorStop(0, `rgba(${cr}, ${cg}, ${cb}, ${stampAlpha * 1.4})`);
+    grad.addColorStop(0.5, `rgba(${cr}, ${cg}, ${cb}, ${stampAlpha * 0.8})`);
+    grad.addColorStop(1, `rgba(${cr}, ${cg}, ${cb}, 0)`);
+    ctx.fillStyle = grad;
+    ctx.fillRect(px - stampRadius, py - stampRadius, stampRadius * 2, stampRadius * 2);
   }
 
-  // Second pass: thinner center-line for ink density buildup (flat color)
-  for (let i = 0; i < steps; i++) {
-    const t0 = i / steps;
-    const t1 = (i + 1) / steps;
-    const px0 = bezierPoint(x0, cp1x, cp2x, x1, t0);
-    const py0 = bezierPoint(y0, cp1y, cp2y, y1, t0);
-    const px1 = bezierPoint(x0, cp1x, cp2x, x1, t1);
-    const py1 = bezierPoint(y0, cp1y, cp2y, y1, t1);
+  // Striation pass: thin longitudinal streaks from rolling ball
+  const striationCount = 3 + Math.floor(rand() * 4);
+  for (let s = 0; s < striationCount; s++) {
+    const striationSteps = Math.floor(steps * (0.3 + rand() * 0.5));
+    const startT = rand() * 0.7;
+    const striationOffset = (rand() - 0.5) * baseWidth * 0.4;
 
-    const w = baseWidth * pressures[i] * 0.35;
-    const cDarken2 = 1 - contrast * 0.6;
-    const cr = Math.floor((br - 5) * cDarken2);
-    const cg = Math.floor((bg - 10) * cDarken2);
-    const cb = Math.floor((bb + 10) * cDarken2);
-    const alpha = Math.min(1.0, (0.25 + rand() * 0.15) + contrast * 0.25);
+    for (let i = 0; i < striationSteps; i++) {
+      const t = startT + (i / striationSteps) * 0.3;
+      if (t > 1) break;
 
-    ctx.strokeStyle = `rgba(${cr}, ${cg}, ${cb}, ${alpha})`;
-    ctx.lineWidth = w;
+      const pathX = bezierPoint(x0, cp1x, cp2x, x1, t);
+      const pathY = bezierPoint(y0, cp1y, cp2y, y1, t);
+      const wobbleX = fractalNoise1D(t, wobbleFreqX, 3, noiseOffsetX) * wobbleAmp;
+      const wobbleY = fractalNoise1D(t, wobbleFreqY, 3, noiseOffsetY) * wobbleAmp;
 
-    ctx.beginPath();
-    ctx.moveTo(px0, py0);
-    ctx.lineTo(px1, py1);
-    ctx.stroke();
+      const dt = Math.min(1, t + 0.01);
+      const dx = bezierPoint(x0, cp1x, cp2x, x1, dt) - pathX;
+      const dy = bezierPoint(y0, cp1y, cp2y, y1, dt) - pathY;
+      const len = Math.sqrt(dx * dx + dy * dy) || 1;
+      const nx = -dy / len;
+      const ny = dx / len;
+
+      const px = pathX + wobbleX + nx * striationOffset;
+      const py = pathY + wobbleY + ny * striationOffset;
+
+      const pressure = pressureCurve(t);
+      const striationAlpha = (0.08 + contrast * 0.06) * pressure;
+      const striationRadius = baseWidth * 0.15;
+      const cDarken = 1 - contrast * 0.55;
+      const grad = ctx.createRadialGradient(px, py, 0, px, py, striationRadius);
+      grad.addColorStop(0, `rgba(${Math.floor(br * cDarken)}, ${Math.floor(bg * cDarken)}, ${Math.floor(bb * cDarken)}, ${striationAlpha})`);
+      grad.addColorStop(1, `rgba(${br}, ${bg}, ${bb}, 0)`);
+      ctx.fillStyle = grad;
+      ctx.fillRect(px - striationRadius, py - striationRadius, striationRadius * 2, striationRadius * 2);
+    }
+  }
+
+  // Lift-off tail: subtle thin fade at end
+  for (let i = 0; i < 6; i++) {
+    const t = 1 - (i / 6) * 0.04;
+    if (t < 0) break;
+    const pathX = bezierPoint(x0, cp1x, cp2x, x1, t);
+    const pathY = bezierPoint(y0, cp1y, cp2y, y1, t);
+    const wobbleX = fractalNoise1D(t, wobbleFreqX, 3, noiseOffsetX) * wobbleAmp;
+    const wobbleY = fractalNoise1D(t, wobbleFreqY, 3, noiseOffsetY) * wobbleAmp;
+    const px = pathX + wobbleX;
+    const py = pathY + wobbleY;
+    const tailAlpha = (0.08 + contrast * 0.06) * (i / 6);
+    const tailRadius = baseWidth * 0.25 * (1 - i / 6);
+    const cDarken = 1 - contrast * 0.5;
+    const grad = ctx.createRadialGradient(px, py, 0, px, py, tailRadius);
+    grad.addColorStop(0, `rgba(${Math.floor(br * cDarken)}, ${Math.floor(bg * cDarken)}, ${Math.floor(bb * cDarken)}, ${tailAlpha})`);
+    grad.addColorStop(1, `rgba(${br}, ${bg}, ${bb}, 0)`);
+    ctx.fillStyle = grad;
+    ctx.fillRect(px - tailRadius, py - tailRadius, tailRadius * 2, tailRadius * 2);
   }
 }
 
@@ -153,43 +201,63 @@ export function drawX(
   size: number,
   seed: number,
   thickness: number = 1.0,
-  uniformity: number = 0.0,
+  randomness: number = 0.0,
   contrast: number = 0.0,
 ) {
   const rand = mulberry32(seed);
   const half = size / 2;
-  const damp = 1 - uniformity;
 
-  // Seed-based overall color
   const baseColor = seedColor(rand);
 
-  // Rotation: ±5° at uniformity=0, up to ±15° at uniformity=1
-  const rotRange = 0.174 + uniformity * 0.35; // ~10° to ~30° full range
+  // Rotation: ±5° at randomness=0, up to ±20° at randomness=1
+  const rotRange = 0.087 + randomness * 0.262;
   const rotation = (rand() - 0.5) * rotRange;
 
   ctx.save();
   ctx.translate(cx, cy);
   ctx.rotate(rotation);
 
-  const baseWidth = (size * 0.05 + rand() * size * 0.03 * damp) * thickness;
+  const baseWidth = (size * 0.05 + rand() * size * 0.03 * randomness) * thickness;
 
-  // Two strokes of the X
+  // Two strokes of the X — each independently decides its own direction
   for (let i = 0; i < 2; i++) {
     const sign = i === 0 ? 1 : -1;
 
-    const startX = -half + rand() * size * 0.06 * damp;
-    const startY = sign * (-half + rand() * size * 0.06 * damp);
-    const endX = half - rand() * size * 0.06 * damp;
-    const endY = sign * (half - rand() * size * 0.06 * damp);
+    let ax = -half + rand() * size * 0.06 * randomness;
+    let ay = sign * (-half + rand() * size * 0.06 * randomness);
+    let bx = half - rand() * size * 0.06 * randomness;
+    let by = sign * (half - rand() * size * 0.06 * randomness);
 
-    const bowAmount = size * (0.08 + uniformity * 0.25);
-    const cp1x = -half * 0.33 + (rand() - 0.5) * bowAmount;
-    const cp1y = sign * (-half * 0.33) + (rand() - 0.5) * bowAmount;
-    const cp2x = half * 0.33 + (rand() - 0.5) * bowAmount;
-    const cp2y = sign * (half * 0.33) + (rand() - 0.5) * bowAmount;
+    const bowAmount = size * (0.08 + randomness * 0.25);
+    let c1x = -half * 0.33 + (rand() - 0.5) * bowAmount;
+    let c1y = sign * (-half * 0.33) + (rand() - 0.5) * bowAmount;
+    let c2x = half * 0.33 + (rand() - 0.5) * bowAmount;
+    let c2y = sign * (half * 0.33) + (rand() - 0.5) * bowAmount;
 
-    drawPenStroke(ctx, rand, baseColor, startX, startY, cp1x, cp1y, cp2x, cp2y, endX, endY, baseWidth, damp, contrast);
+    // Randomly flip stroke direction so the landing-blot end is not always the same corner
+    if (rand() > 0.5) {
+      // swap start ↔ end and control points so pressure envelope applies from the other end
+      [ax, bx] = [bx, ax];
+      [ay, by] = [by, ay];
+      [c1x, c2x] = [c2x, c1x];
+      [c1y, c2y] = [c2y, c1y];
+    }
+
+    drawPenStroke(ctx, rand, baseColor, ax, ay, c1x, c1y, c2x, c2y, bx, by, baseWidth, randomness, contrast);
   }
+
+  // Intersection pooling: subtle extra ink density at the cross
+  const poolSize = baseWidth * (1.2 + rand() * 0.4);
+  const poolX = (rand() - 0.5) * baseWidth * 0.3 * randomness;
+  const poolY = (rand() - 0.5) * baseWidth * 0.3 * randomness;
+  const poolGrad = ctx.createRadialGradient(poolX, poolY, 0, poolX, poolY, poolSize);
+  const [br, bg, bb] = baseColor;
+  const poolDarken = 1 - contrast * 0.6;
+  poolGrad.addColorStop(0, `rgba(${Math.floor(br * poolDarken)}, ${Math.floor(bg * poolDarken)}, ${Math.floor(bb * poolDarken)}, ${0.18 + contrast * 0.15})`);
+  poolGrad.addColorStop(0.5, `rgba(${Math.floor(br * poolDarken)}, ${Math.floor(bg * poolDarken)}, ${Math.floor(bb * poolDarken)}, ${0.08 + contrast * 0.08})`);
+  poolGrad.addColorStop(1, `rgba(${br}, ${bg}, ${bb}, 0)`);
+  ctx.fillStyle = poolGrad;
+  ctx.fillRect(poolX - poolSize, poolY - poolSize, poolSize * 2, poolSize * 2);
 
   ctx.restore();
 }

@@ -1,12 +1,23 @@
+/** Generate a filename that resembles a typical phone camera photo. */
+function cameraFilename(): string {
+  const now = new Date();
+  const pad2 = (n: number) => String(n).padStart(2, '0');
+  const date = `${now.getFullYear()}${pad2(now.getMonth() + 1)}${pad2(now.getDate())}`;
+  const time = `${pad2(now.getHours())}${pad2(now.getMinutes())}${pad2(now.getSeconds())}`;
+  return `IMG_${date}_${time}.jpg`;
+}
+
 export async function captureAndSave(offscreen: HTMLCanvasElement) {
+  // Use JPEG at high quality — phones save JPEGs, not PNGs
   const blob = await new Promise<Blob | null>((resolve) =>
-    offscreen.toBlob(resolve, 'image/png'),
+    offscreen.toBlob(resolve, 'image/jpeg', 0.92),
   );
   if (!blob) return;
 
-  const file = new File([blob], 'hamisx-capture.png', { type: 'image/png' });
+  const filename = cameraFilename();
+  const file = new File([blob], filename, { type: 'image/jpeg' });
 
-  // iOS Safari: no <a download> support, try share API
+  // iOS Safari / mobile: share API saves directly to Photos
   if (navigator.share && navigator.canShare?.({ files: [file] })) {
     try {
       await navigator.share({ files: [file] });
@@ -16,11 +27,11 @@ export async function captureAndSave(offscreen: HTMLCanvasElement) {
     }
   }
 
-  // Standard download
+  // Standard download fallback
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = 'hamisx-capture.png';
+  a.download = filename;
   a.click();
   URL.revokeObjectURL(url);
 }

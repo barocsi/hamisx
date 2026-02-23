@@ -14,21 +14,28 @@ export function useCamera() {
       try {
         // Try environment (rear) camera first
         stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: { ideal: 'environment' } },
+          video: {
+            facingMode: { ideal: 'environment' },
+            width: { ideal: 1920 },
+            height: { ideal: 1080 },
+          },
           audio: false,
         });
       } catch {
         try {
           // Fallback to any camera
           stream = await navigator.mediaDevices.getUserMedia({
-            video: true,
+            video: {
+              width: { ideal: 1920 },
+              height: { ideal: 1080 },
+            },
             audio: false,
           });
         } catch (err) {
           setError(
             err instanceof DOMException && err.name === 'NotAllowedError'
-              ? 'Camera permission denied. Please allow camera access.'
-              : 'Unable to access camera.',
+              ? 'Kamera engedély megtagadva. Kérlek engedélyezd a kamera hozzáférést.'
+              : 'Nem sikerült elérni a kamerát.',
           );
           setStatus('error');
           return;
