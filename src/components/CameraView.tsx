@@ -13,6 +13,9 @@ export function CameraView({ hideChrome }: { hideChrome: (hide: boolean) => void
   const offscreenRef = useRef<HTMLCanvasElement | null>(null);
   const rafRef = useRef<number>(0);
 
+  // Two-screen flow: null = capture mode, set = editor mode
+  const [capturedImage, setCapturedImage] = useState<HTMLCanvasElement | null>(null);
+
   const [seed, setSeed] = useState(randomSeed);
   const [xScale, setXScale] = useState(1.0);
   const [xThickness, setXThickness] = useState(1.5);
@@ -25,13 +28,13 @@ export function CameraView({ hideChrome }: { hideChrome: (hide: boolean) => void
   const dragStartRef = useRef<{ x: number; y: number } | null>(null);
   const xPosAtDragStartRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
   const { isFullscreen, toggle: toggleFullscreen } = useFullscreen();
-  
+
   // X overlay cache for performance
   const xCacheRef = useRef<HTMLCanvasElement | null>(null);
   const xCacheParamsRef = useRef<string>('');
-  
+
   // Pulsing indicator state (using ref to avoid re-renders)
-  const pulseStateRef = useRef({ count: 0, visible: true, startTime: 0 });
+  const pulseStateRef = useRef({ startTime: 0 });
 
   // Keep parent informed about fullscreen state
   useEffect(() => {
@@ -42,7 +45,6 @@ export function CameraView({ hideChrome }: { hideChrome: (hide: boolean) => void
   useEffect(() => {
     offscreenRef.current = document.createElement('canvas');
     xCacheRef.current = document.createElement('canvas');
-    pulseStateRef.current.startTime = Date.now();
   }, []);
 
   // Render loop
@@ -55,15 +57,18 @@ export function CameraView({ hideChrome }: { hideChrome: (hide: boolean) => void
     const xCache = xCacheRef.current;
     if (!video || !canvas || !offscreen || !xCache) return;
 
+    const isEditor = capturedImage !== null;
+
     function render() {
-      const vw = video!.videoWidth;
-      const vh = video!.videoHeight;
+      // In capture mode use video dimensions; in editor mode use captured image dimensions
+      const vw = isEditor ? capturedImage!.width : video!.videoWidth;
+      const vh = isEditor ? capturedImage!.height : video!.videoHeight;
       if (vw === 0 || vh === 0) {
         rafRef.current = requestAnimationFrame(render);
         return;
       }
 
-      // Size canvases to video resolution
+      // Size canvases to source resolution
       if (offscreen!.width !== vw || offscreen!.height !== vh) {
         offscreen!.width = vw;
         offscreen!.height = vh;
@@ -95,118 +100,124 @@ export function CameraView({ hideChrome }: { hideChrome: (hide: boolean) => void
       const offCtx = offscreen!.getContext('2d')!;
       const dispCtx = canvas!.getContext('2d')!;
 
-      // 1. Draw video frame to offscreen
-      offCtx.drawImage(video!, 0, 0, vw, vh);
+      // 1. Draw source image to offscreen
+      if (isEditor) {
+        offCtx.drawImage(capturedImage!, 0, 0, vw, vh);
+      } else {
+        offCtx.drawImage(video!, 0, 0, vw, vh);
+      }
 
-      // 2. Render/cache X overlay at higher resolution
-      const xSize = Math.min(vw, vh) * 0.05 * xScale;
-      const xParamsKey = `${seed}-${xSize}-${xThickness}-${randomness}-${contrast}`;
-      
-      if (xCacheParamsRef.current !== xParamsKey) {
-        // Re-render X at 3× resolution for quality under magnification
-        const oversample = 3;
-        const cacheSize = Math.ceil(xSize * 3 * oversample);
-        xCache!.width = cacheSize;
-        xCache!.height = cacheSize;
-        
-        const xCtx = xCache!.getContext('2d')!;
-        xCtx.clearRect(0, 0, cacheSize, cacheSize);
-        
-        // Draw at center of cache canvas with oversampling
-        drawX(
-          xCtx,
-          cacheSize / 2,
-          cacheSize / 2,
-          xSize * oversample,
-          seed,
-          xThickness,
-          randomness,
-          contrast
+      // In editor mode: composite X overlay, magnifier, drag indicator
+      if (isEditor) {
+        // 2. Render/cache X overlay at higher resolution
+        const xSize = Math.min(vw, vh) * 0.05 * xScale;
+        const xParamsKey = `${seed}-${xSize}-${xThickness}-${randomness}-${contrast}`;
+
+        if (xCacheParamsRef.current !== xParamsKey) {
+          const oversample = 3;
+          const cacheSize = Math.ceil(xSize * 3 * oversample);
+          xCache!.width = cacheSize;
+          xCache!.height = cacheSize;
+
+          const xCtx = xCache!.getContext('2d')!;
+          xCtx.clearRect(0, 0, cacheSize, cacheSize);
+
+          drawX(
+            xCtx,
+            cacheSize / 2,
+            cacheSize / 2,
+            xSize * oversample,
+            seed,
+            xThickness,
+            randomness,
+            contrast
+          );
+
+          xCacheParamsRef.current = xParamsKey;
+        }
+
+        // Composite cached X onto offscreen at current position
+        const xx = xPos ? xPos.x : vw / 2;
+        const xy = xPos ? xPos.y : vh / 2;
+        const drawSize = xSize * 3;
+        offCtx.imageSmoothingEnabled = true;
+        offCtx.imageSmoothingQuality = 'high';
+        offCtx.drawImage(
+          xCache!,
+          xx - drawSize / 2,
+          xy - drawSize / 2,
+          drawSize,
+          drawSize
         );
-        
-        xCacheParamsRef.current = xParamsKey;
-      }
-      
-      // Composite cached X onto offscreen at current position
-      const xx = xPos ? xPos.x : vw / 2;
-      const xy = xPos ? xPos.y : vh / 2;
-      const drawSize = xSize * 3;
-      offCtx.imageSmoothingEnabled = true;
-      offCtx.imageSmoothingQuality = 'high';
-      offCtx.drawImage(
-        xCache!,
-        xx - drawSize / 2,
-        xy - drawSize / 2,
-        drawSize,
-        drawSize
-      );
 
-      // 3. Copy offscreen to visible
-      dispCtx.drawImage(offscreen!, 0, 0);
+        // 3. Copy offscreen to visible
+        dispCtx.drawImage(offscreen!, 0, 0);
 
-      // 3b. Draw drag indicator circle
-      if (isDraggingRef.current) {
-        dispCtx.save();
-        dispCtx.strokeStyle = 'rgba(255,255,255,0.3)';
-        dispCtx.lineWidth = 3;
-        dispCtx.beginPath();
-        dispCtx.arc(xx, xy, xSize * 1.5, 0, Math.PI * 2);
-        dispCtx.stroke();
-        dispCtx.restore();
-      }
-
-      // 4. Draw magnifier on visible (reads from offscreen)
-      const fx = focusPoint ? focusPoint.x : vw / 2;
-      const fy = focusPoint ? focusPoint.y : vh / 2;
-      drawMagnifier(dispCtx, offscreen!, fx, fy, vw);
-      
-      // 5. Draw pulsing tricolor indicator (6 flashes, rotates, red-white-green stripes)
-      const elapsed = Date.now() - pulseStateRef.current.startTime;
-      if (elapsed < 3600) {
-        const cycleLen = 600; // 400ms on, 200ms off
-        const cyclePos = elapsed % cycleLen;
-        const showPulse = cyclePos < 400;
-
-        if (showPulse) {
-          // Opacity: quick fade in, hold, quick fade out
-          const fadeIn  = Math.min(1, cyclePos / 80);
-          const fadeOut = Math.min(1, (400 - cyclePos) / 80);
-          const opacity = Math.min(fadeIn, fadeOut);
-
-          const pulseRadius = xSize * 2.8;
-          const rotation = (elapsed / 1200) * Math.PI * 2; // full spin every 1.2s
-          const segAngle = (Math.PI * 2) / 6;
-          // Italian tricolor stripes: red-white-green repeating
-          const colors = ['#DD1111', '#FFFFFF', '#009B3A', '#DD1111', '#FFFFFF', '#009B3A'];
-          const strokeW = Math.max(4, xSize * 0.13);
-
+        // 3b. Draw drag indicator circle
+        if (isDraggingRef.current) {
           dispCtx.save();
-          dispCtx.globalAlpha = opacity;
-          dispCtx.lineWidth = strokeW;
-          dispCtx.lineCap = 'butt';
-
-          for (let i = 0; i < 6; i++) {
-            const startAngle = rotation + i * segAngle;
-            const endAngle   = startAngle + segAngle * 0.88; // small gap between segments
-            dispCtx.strokeStyle = colors[i];
-            dispCtx.beginPath();
-            dispCtx.arc(xx, xy, pulseRadius, startAngle, endAngle);
-            dispCtx.stroke();
-          }
-
-          // Hint text below the circle
-          const fontSize = Math.max(14, xSize * 0.35);
-          dispCtx.font = `600 ${fontSize}px system-ui, sans-serif`;
-          dispCtx.textAlign = 'center';
-          dispCtx.textBaseline = 'top';
-          dispCtx.fillStyle = '#ffffff';
-          dispCtx.shadowColor = 'rgba(0,0,0,0.7)';
-          dispCtx.shadowBlur = 4;
-          dispCtx.fillText('Mozgasd és mentsd le!', xx, xy + pulseRadius + strokeW + fontSize * 0.4);
-          dispCtx.shadowBlur = 0;
-
+          dispCtx.strokeStyle = 'rgba(255,255,255,0.3)';
+          dispCtx.lineWidth = 3;
+          dispCtx.beginPath();
+          dispCtx.arc(xx, xy, xSize * 1.5, 0, Math.PI * 2);
+          dispCtx.stroke();
           dispCtx.restore();
         }
+
+        // 4. Draw magnifier on visible (reads from offscreen)
+        const fx = focusPoint ? focusPoint.x : vw / 2;
+        const fy = focusPoint ? focusPoint.y : vh / 2;
+        drawMagnifier(dispCtx, offscreen!, fx, fy, vw);
+
+        // 5. Pulsing tricolor indicator + instruction text
+        const elapsed = Date.now() - pulseStateRef.current.startTime;
+        if (elapsed < 3600) {
+          const cycleLen = 600;
+          const cyclePos = elapsed % cycleLen;
+          const showPulse = cyclePos < 400;
+
+          if (showPulse) {
+            const fadeIn  = Math.min(1, cyclePos / 80);
+            const fadeOut = Math.min(1, (400 - cyclePos) / 80);
+            const opacity = Math.min(fadeIn, fadeOut);
+
+            const pulseRadius = xSize * 2.8;
+            const rotation = (elapsed / 1200) * Math.PI * 2;
+            const segAngle = (Math.PI * 2) / 6;
+            const colors = ['#DD1111', '#FFFFFF', '#009B3A', '#DD1111', '#FFFFFF', '#009B3A'];
+            const strokeW = Math.max(4, xSize * 0.13);
+
+            dispCtx.save();
+            dispCtx.globalAlpha = opacity;
+            dispCtx.lineWidth = strokeW;
+            dispCtx.lineCap = 'butt';
+
+            for (let i = 0; i < 6; i++) {
+              const startAngle = rotation + i * segAngle;
+              const endAngle   = startAngle + segAngle * 0.88;
+              dispCtx.strokeStyle = colors[i];
+              dispCtx.beginPath();
+              dispCtx.arc(xx, xy, pulseRadius, startAngle, endAngle);
+              dispCtx.stroke();
+            }
+
+            // Instruction text below the circle
+            const fontSize = Math.max(14, xSize * 0.35);
+            dispCtx.font = `600 ${fontSize}px system-ui, sans-serif`;
+            dispCtx.textAlign = 'center';
+            dispCtx.textBaseline = 'top';
+            dispCtx.fillStyle = '#ffffff';
+            dispCtx.shadowColor = 'rgba(0,0,0,0.7)';
+            dispCtx.shadowBlur = 8;
+            dispCtx.fillText('2. Tedd fel az X-et!', xx, xy + pulseRadius + strokeW + fontSize * 0.4);
+            dispCtx.shadowBlur = 0;
+
+            dispCtx.restore();
+          }
+        }
+      } else {
+        // Capture mode: just copy video frame to display, no overlays
+        dispCtx.drawImage(offscreen!, 0, 0);
       }
 
       rafRef.current = requestAnimationFrame(render);
@@ -214,7 +225,7 @@ export function CameraView({ hideChrome }: { hideChrome: (hide: boolean) => void
 
     rafRef.current = requestAnimationFrame(render);
     return () => cancelAnimationFrame(rafRef.current);
-  }, [status, seed, xScale, xThickness, randomness, contrast, xPos, focusPoint, videoRef]);
+  }, [status, seed, xScale, xThickness, randomness, contrast, xPos, focusPoint, videoRef, capturedImage]);
 
   // Map screen coords to canvas coords
   const screenToCanvas = useCallback(
@@ -230,12 +241,15 @@ export function CameraView({ hideChrome }: { hideChrome: (hide: boolean) => void
     [],
   );
 
+  // Pointer handlers — only active in editor mode (for dragging X)
   const handlePointerDown = useCallback(
     (e: React.PointerEvent<HTMLCanvasElement>) => {
+      if (!capturedImage) return; // no interaction in capture mode
       const pt = screenToCanvas(e);
       if (!pt) return;
       const canvas = canvasRef.current;
       if (!canvas) return;
+
       isDraggingRef.current = true;
       dragStartRef.current = pt;
       const currentX = xPos ?? { x: canvas.width / 2, y: canvas.height / 2 };
@@ -243,7 +257,7 @@ export function CameraView({ hideChrome }: { hideChrome: (hide: boolean) => void
       (e.target as HTMLCanvasElement).setPointerCapture(e.pointerId);
       setFocusPoint(currentX);
     },
-    [screenToCanvas, xPos],
+    [screenToCanvas, xPos, capturedImage],
   );
 
   const handlePointerMove = useCallback(
@@ -251,6 +265,7 @@ export function CameraView({ hideChrome }: { hideChrome: (hide: boolean) => void
       if (!isDraggingRef.current || !dragStartRef.current) return;
       const pt = screenToCanvas(e);
       if (!pt) return;
+
       const dx = pt.x - dragStartRef.current.x;
       const dy = pt.y - dragStartRef.current.y;
       const newPos = {
@@ -268,9 +283,35 @@ export function CameraView({ hideChrome }: { hideChrome: (hide: boolean) => void
     dragStartRef.current = null;
   }, []);
 
+  // Capture: snapshot current video frame into a canvas
+  const handleCapture = useCallback(() => {
+    const video = videoRef.current;
+    if (!video || video.videoWidth === 0) return;
+    const snap = document.createElement('canvas');
+    snap.width = video.videoWidth;
+    snap.height = video.videoHeight;
+    const ctx = snap.getContext('2d')!;
+    ctx.drawImage(video, 0, 0, snap.width, snap.height);
+    setCapturedImage(snap);
+    // Reset X position to center for the new image
+    setXPos(null);
+    setFocusPoint(null);
+    // Reset pulse animation timer
+    pulseStateRef.current.startTime = Date.now();
+  }, [videoRef]);
+
+  // Save: export the offscreen canvas (photo + X composite)
   const handleSave = useCallback(() => {
     if (offscreenRef.current) captureAndSave(offscreenRef.current);
   }, []);
+
+  // Back: return to capture mode
+  const handleBack = useCallback(() => {
+    setCapturedImage(null);
+    setIsConfigOpen(false);
+  }, []);
+
+  const isEditor = capturedImage !== null;
 
   return (
     <>
@@ -308,9 +349,35 @@ export function CameraView({ hideChrome }: { hideChrome: (hide: boolean) => void
               className="absolute touch-none"
             />
 
-            {isConfigOpen && (
+            {/* Capture mode: instructional overlay text */}
+            {!isEditor && (
+              <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-10">
+                <span
+                  className="text-white text-2xl font-semibold text-center px-6"
+                  style={{ textShadow: '0 2px 8px rgba(0,0,0,0.7), 0 0 2px rgba(0,0,0,0.5)' }}
+                >
+                  1. Fotózd le a papírt!
+                </span>
+              </div>
+            )}
+
+            {/* Editor mode: back button */}
+            {isEditor && (
+              <button
+                onClick={handleBack}
+                aria-label="Vissza"
+                className="absolute top-3 left-3 z-20 w-10 h-10 flex items-center justify-center rounded-full bg-black/50 text-white/80 hover:bg-black/70 active:scale-95 transition"
+              >
+                <svg viewBox="0 0 24 24" className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <polyline points="15 18 9 12 15 6" />
+                </svg>
+              </button>
+            )}
+
+            {isEditor && isConfigOpen && (
               <div className="absolute inset-x-0 bottom-0 z-10">
                 <ControlBar
+                  mode="editor"
                   seed={seed}
                   onRegenerate={() => setSeed(randomSeed())}
                   onScaleUp={() => setXScale((s) => Math.min(s + 0.25, 4.0))}
@@ -331,8 +398,31 @@ export function CameraView({ hideChrome }: { hideChrome: (hide: boolean) => void
             )}
           </div>
 
-          {!isConfigOpen && (
+          {/* Bottom bar: capture mode shows photo button, editor mode shows full control bar */}
+          {!isEditor && (
             <ControlBar
+              mode="capture"
+              seed={seed}
+              onRegenerate={() => {}}
+              onScaleUp={() => {}}
+              onScaleDown={() => {}}
+              onThicken={() => {}}
+              onThin={() => {}}
+              onMoreRandom={() => {}}
+              onLessRandom={() => {}}
+              onMoreContrast={() => {}}
+              onLessContrast={() => {}}
+              onSave={handleCapture}
+              onFullscreen={toggleFullscreen}
+              isFullscreen={isFullscreen}
+              isConfigOpen={false}
+              onConfigOpenChange={() => {}}
+            />
+          )}
+
+          {isEditor && !isConfigOpen && (
+            <ControlBar
+              mode="editor"
               seed={seed}
               onRegenerate={() => setSeed(randomSeed())}
               onScaleUp={() => setXScale((s) => Math.min(s + 0.25, 4.0))}

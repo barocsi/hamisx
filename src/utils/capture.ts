@@ -7,13 +7,7 @@ function cameraFilename(): string {
   return `IMG_${date}_${time}.jpg`;
 }
 
-export async function captureAndSave(offscreen: HTMLCanvasElement) {
-  // Use JPEG at high quality — phones save JPEGs, not PNGs
-  const blob = await new Promise<Blob | null>((resolve) =>
-    offscreen.toBlob(resolve, 'image/jpeg', 0.92),
-  );
-  if (!blob) return;
-
+export async function saveBlob(blob: Blob): Promise<void> {
   const filename = cameraFilename();
   const file = new File([blob], filename, { type: 'image/jpeg' });
 
@@ -34,4 +28,14 @@ export async function captureAndSave(offscreen: HTMLCanvasElement) {
   a.download = filename;
   a.click();
   URL.revokeObjectURL(url);
+}
+
+export async function captureAndSave(offscreen: HTMLCanvasElement) {
+  // Use JPEG at high quality — phones save JPEGs, not PNGs
+  const blob = await new Promise<Blob | null>((resolve) =>
+    offscreen.toBlob(resolve, 'image/jpeg', 0.92),
+  );
+  if (!blob) return;
+
+  await saveBlob(blob);
 }

@@ -1,5 +1,7 @@
-const ZOOM = 3;
-const RADIUS = 210;
+export const MAGNIFIER_CONFIG = {
+  zoom: 3,
+  radius: 260,
+} as const;
 
 export function drawMagnifier(
   displayCtx: CanvasRenderingContext2D,
@@ -8,6 +10,7 @@ export function drawMagnifier(
   focusY: number,
   canvasWidth: number,
 ) {
+  const { zoom: ZOOM, radius: RADIUS } = MAGNIFIER_CONFIG;
   const magCenterX = canvasWidth - RADIUS - 16;
   const magCenterY = RADIUS + 16;
 
@@ -36,16 +39,17 @@ export function drawMagnifier(
   displayCtx.beginPath();
   displayCtx.arc(magCenterX, magCenterY, RADIUS, 0, Math.PI * 2);
   displayCtx.strokeStyle = 'rgba(255, 255, 255, 0.7)';
-  displayCtx.lineWidth = 3;
+  displayCtx.lineWidth = Math.max(2, RADIUS * 0.014);
   displayCtx.stroke();
 
   // Crosshair
+  const crossLen = Math.max(8, RADIUS * 0.043);
   displayCtx.beginPath();
-  displayCtx.moveTo(magCenterX - 9, magCenterY);
-  displayCtx.lineTo(magCenterX + 9, magCenterY);
-  displayCtx.moveTo(magCenterX, magCenterY - 9);
-  displayCtx.lineTo(magCenterX, magCenterY + 9);
+  displayCtx.moveTo(magCenterX - crossLen, magCenterY);
+  displayCtx.lineTo(magCenterX + crossLen, magCenterY);
+  displayCtx.moveTo(magCenterX, magCenterY - crossLen);
+  displayCtx.lineTo(magCenterX, magCenterY + crossLen);
   displayCtx.strokeStyle = 'rgba(255, 255, 255, 0.5)';
-  displayCtx.lineWidth = 1.5;
+  displayCtx.lineWidth = Math.max(1, RADIUS * 0.007);
   displayCtx.stroke();
 }

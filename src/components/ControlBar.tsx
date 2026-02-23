@@ -1,4 +1,5 @@
 interface ControlBarProps {
+  mode?: 'capture' | 'editor';
   seed: number;
   onRegenerate: () => void;
   onScaleUp: () => void;
@@ -114,7 +115,29 @@ function WideButton({
   );
 }
 
+/** Camera icon SVG for capture mode */
+function CameraIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+      <circle cx="12" cy="13" r="4" />
+    </svg>
+  );
+}
+
+/** Download icon SVG for save/editor mode */
+function DownloadIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+      <polyline points="7 10 12 15 17 10" />
+      <line x1="12" y1="15" x2="12" y2="3" />
+    </svg>
+  );
+}
+
 export function ControlBar({
+  mode = 'editor',
   seed,
   onRegenerate,
   onScaleUp,
@@ -131,9 +154,29 @@ export function ControlBar({
   isConfigOpen,
   onConfigOpenChange,
 }: ControlBarProps) {
+  // Capture mode: just show the green photo button, centered
+  if (mode === 'capture') {
+    return (
+      <div className="w-full shrink-0 bg-zinc-900/75 backdrop-blur border-t border-zinc-800/60 px-2 py-3 flex justify-center">
+        <IconButton label="Fotó" onClick={onSave} tone="success" big>
+          <CameraIcon className="w-9 h-9" />
+          <span className="text-sm font-semibold tracking-tight">Fotó</span>
+        </IconButton>
+      </div>
+    );
+  }
+
+  // Editor mode: config controls + "Mentés" button
+  const saveButton = (
+    <IconButton label="Mentés" onClick={onSave} tone="success">
+      <DownloadIcon className="w-7 h-7" />
+      <span className="text-xs font-semibold tracking-tight">Mentés</span>
+    </IconButton>
+  );
+
   return (
     <div className="w-full shrink-0 bg-zinc-900/75 backdrop-blur border-t border-zinc-800/60 px-2 py-2">
-      {/* Mobile: accordion + photo */}
+      {/* Mobile: accordion + save */}
       <div className="md:hidden">
         <div className="flex items-stretch gap-2">
           <WideButton
@@ -159,14 +202,7 @@ export function ControlBar({
             }
           />
 
-          <IconButton label="Fotó" onClick={onSave} tone="success">
-            <svg viewBox="0 0 24 24" className="w-7 h-7" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <rect x="3" y="5" width="18" height="14" rx="2" />
-              <circle cx="8.5" cy="10" r="1.5" />
-              <path d="M21 16l-5-5-4 4-2-2-5 5" />
-            </svg>
-            <span className="text-xs font-semibold tracking-tight">Fotó</span>
-          </IconButton>
+          {saveButton}
         </div>
 
         {isConfigOpen && (
@@ -330,14 +366,7 @@ export function ControlBar({
           </IconButton>
         </ButtonGroup>
 
-        <IconButton label="Fotó" onClick={onSave} tone="success">
-          <svg viewBox="0 0 24 24" className="w-7 h-7" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <rect x="3" y="5" width="18" height="14" rx="2" />
-            <circle cx="8.5" cy="10" r="1.5" />
-            <path d="M21 16l-5-5-4 4-2-2-5 5" />
-          </svg>
-          <span className="text-xs font-semibold tracking-tight">Fotó</span>
-        </IconButton>
+        {saveButton}
       </div>
     </div>
   );
