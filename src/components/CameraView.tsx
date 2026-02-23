@@ -21,6 +21,8 @@ export function CameraView({ hideChrome }: { hideChrome: (hide: boolean) => void
   const [xPos, setXPos] = useState<{ x: number; y: number } | null>(null);
   const [focusPoint, setFocusPoint] = useState<{ x: number; y: number } | null>(null);
   const isDraggingRef = useRef(false);
+  const dragStartRef = useRef<{ x: number; y: number } | null>(null);
+  const xPosAtDragStartRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
   const { isFullscreen, toggle: toggleFullscreen } = useFullscreen();
   
   // X overlay cache for performance
@@ -141,6 +143,17 @@ export function CameraView({ hideChrome }: { hideChrome: (hide: boolean) => void
       // 3. Copy offscreen to visible
       dispCtx.drawImage(offscreen!, 0, 0);
 
+      // 3b. Draw drag indicator circle
+      if (isDraggingRef.current) {
+        dispCtx.save();
+        dispCtx.strokeStyle = 'rgba(255,255,255,0.3)';
+        dispCtx.lineWidth = 3;
+        dispCtx.beginPath();
+        dispCtx.arc(xx, xy, xSize * 1.5, 0, Math.PI * 2);
+        dispCtx.stroke();
+        dispCtx.restore();
+      }
+
       // 4. Draw magnifier on visible (reads from offscreen)
       const fx = focusPoint ? focusPoint.x : vw / 2;
       const fy = focusPoint ? focusPoint.y : vh / 2;
@@ -220,27 +233,38 @@ export function CameraView({ hideChrome }: { hideChrome: (hide: boolean) => void
     (e: React.PointerEvent<HTMLCanvasElement>) => {
       const pt = screenToCanvas(e);
       if (!pt) return;
+      const canvas = canvasRef.current;
+      if (!canvas) return;
       isDraggingRef.current = true;
+      dragStartRef.current = pt;
+      const currentX = xPos ?? { x: canvas.width / 2, y: canvas.height / 2 };
+      xPosAtDragStartRef.current = currentX;
       (e.target as HTMLCanvasElement).setPointerCapture(e.pointerId);
-      setXPos(pt);
-      setFocusPoint(pt);
+      setFocusPoint(currentX);
     },
-    [screenToCanvas],
+    [screenToCanvas, xPos],
   );
 
   const handlePointerMove = useCallback(
     (e: React.PointerEvent<HTMLCanvasElement>) => {
-      if (!isDraggingRef.current) return;
+      if (!isDraggingRef.current || !dragStartRef.current) return;
       const pt = screenToCanvas(e);
       if (!pt) return;
-      setXPos(pt);
-      setFocusPoint(pt);
+      const dx = pt.x - dragStartRef.current.x;
+      const dy = pt.y - dragStartRef.current.y;
+      const newPos = {
+        x: xPosAtDragStartRef.current.x + dx,
+        y: xPosAtDragStartRef.current.y + dy,
+      };
+      setXPos(newPos);
+      setFocusPoint(newPos);
     },
     [screenToCanvas],
   );
 
   const handlePointerUp = useCallback(() => {
     isDraggingRef.current = false;
+    dragStartRef.current = null;
   }, []);
 
   const handleSave = useCallback(() => {

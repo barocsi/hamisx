@@ -1,5 +1,5 @@
 const ZOOM = 3;
-const RADIUS = 140;
+const RADIUS = 210;
 
 export function drawMagnifier(
   displayCtx: CanvasRenderingContext2D,
@@ -36,16 +36,16 @@ export function drawMagnifier(
   displayCtx.beginPath();
   displayCtx.arc(magCenterX, magCenterY, RADIUS, 0, Math.PI * 2);
   displayCtx.strokeStyle = 'rgba(255, 255, 255, 0.7)';
-  displayCtx.lineWidth = 2;
+  displayCtx.lineWidth = 3;
   displayCtx.stroke();
 
   // Crosshair
   displayCtx.beginPath();
-  displayCtx.moveTo(magCenterX - 6, magCenterY);
-  displayCtx.lineTo(magCenterX + 6, magCenterY);
-  displayCtx.moveTo(magCenterX, magCenterY - 6);
-  displayCtx.lineTo(magCenterX, magCenterY + 6);
+  displayCtx.moveTo(magCenterX - 9, magCenterY);
+  displayCtx.lineTo(magCenterX + 9, magCenterY);
+  displayCtx.moveTo(magCenterX, magCenterY - 9);
+  displayCtx.lineTo(magCenterX, magCenterY + 9);
   displayCtx.strokeStyle = 'rgba(255, 255, 255, 0.5)';
-  displayCtx.lineWidth = 1;
+  displayCtx.lineWidth = 1.5;
   displayCtx.stroke();
 }
