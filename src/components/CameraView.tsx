@@ -3,7 +3,7 @@ import { useCamera } from '../hooks/useCamera';
 import { useFullscreen } from '../hooks/useFullscreen';
 import { drawX, randomSeed } from '../utils/drawX';
 import { drawMagnifier } from '../utils/magnifier';
-import { captureAndSave } from '../utils/capture';
+import { captureAndSave, captureAndShare } from '../utils/capture';
 import { ControlBar } from './ControlBar';
 
 export function CameraView({ hideChrome }: { hideChrome: (hide: boolean) => void }) {
@@ -302,6 +302,10 @@ export function CameraView({ hideChrome }: { hideChrome: (hide: boolean) => void
     if (offscreenRef.current) captureAndSave(offscreenRef.current);
   }, []);
 
+  const handleShare = useCallback(() => {
+    if (offscreenRef.current) captureAndShare(offscreenRef.current);
+  }, []);
+
   // Back: return to capture mode
   const handleBack = useCallback(() => {
     setCapturedImage(null);
@@ -422,6 +426,7 @@ export function CameraView({ hideChrome }: { hideChrome: (hide: boolean) => void
                   onMoreContrast={() => setContrast((c) => Math.min(c + 0.1, 1.0))}
                   onLessContrast={() => setContrast((c) => Math.max(c - 0.1, 0.0))}
                   onSave={handleSave}
+                  onShare={handleShare}
                   onFullscreen={toggleFullscreen}
                   isFullscreen={isFullscreen}
                   isConfigOpen={isConfigOpen}
@@ -445,6 +450,7 @@ export function CameraView({ hideChrome }: { hideChrome: (hide: boolean) => void
               onMoreContrast={() => setContrast((c) => Math.min(c + 0.1, 1.0))}
               onLessContrast={() => setContrast((c) => Math.max(c - 0.1, 0.0))}
               onSave={handleSave}
+              onShare={handleShare}
               onFullscreen={toggleFullscreen}
               isFullscreen={isFullscreen}
               isConfigOpen={isConfigOpen}

@@ -36,6 +36,23 @@ export async function saveBlob(blob: Blob): Promise<void> {
   URL.revokeObjectURL(url);
 }
 
+export async function shareBlob(blob: Blob): Promise<void> {
+  const filename = cameraFilename();
+  const file = new File([blob], filename, { type: 'image/jpeg' });
+
+  if (navigator.share && navigator.canShare?.({ files: [file] })) {
+    await navigator.share({ files: [file] });
+  }
+}
+
+export async function captureAndShare(offscreen: HTMLCanvasElement) {
+  const blob = await new Promise<Blob | null>((resolve) =>
+    offscreen.toBlob(resolve, 'image/jpeg', 0.92),
+  );
+  if (!blob) return;
+  await shareBlob(blob);
+}
+
 export async function captureAndSave(offscreen: HTMLCanvasElement) {
   // Use JPEG at high quality — phones save JPEGs, not PNGs
   const blob = await new Promise<Blob | null>((resolve) =>

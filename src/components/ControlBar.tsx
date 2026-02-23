@@ -1,5 +1,3 @@
-import { useEffect, useRef } from 'react';
-
 interface ControlBarProps {
   mode?: 'capture' | 'editor';
   seed: number;
@@ -13,6 +11,7 @@ interface ControlBarProps {
   onMoreContrast: () => void;
   onLessContrast: () => void;
   onSave: () => void;
+  onShare?: () => void;
   onFullscreen: () => void;
   isFullscreen: boolean;
   isConfigOpen: boolean;
@@ -34,12 +33,14 @@ function IconButton({
   compact?: boolean;
   big?: boolean;
   stretch?: boolean;
-  tone?: 'default' | 'success';
+  tone?: 'default' | 'success' | 'info';
 }) {
   const toneClass =
     tone === 'success'
       ? 'bg-emerald-500/15 text-emerald-100 border-emerald-400/25 hover:bg-emerald-500/20'
-      : 'bg-zinc-800/45 text-zinc-200 border-zinc-700/35 hover:bg-zinc-800/70';
+      : tone === 'info'
+        ? 'bg-blue-500/15 text-blue-100 border-blue-400/25 hover:bg-blue-500/20'
+        : 'bg-zinc-800/45 text-zinc-200 border-zinc-700/35 hover:bg-zinc-800/70';
 
   const sizeClass = big
     ? 'min-w-[104px] min-h-[120px] px-4 py-3'
@@ -138,6 +139,19 @@ function DownloadIcon({ className }: { className?: string }) {
   );
 }
 
+/** Share icon SVG */
+function ShareIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="18" cy="5" r="3" />
+      <circle cx="6" cy="12" r="3" />
+      <circle cx="18" cy="19" r="3" />
+      <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" />
+      <line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
+    </svg>
+  );
+}
+
 export function ControlBar({
   mode = 'editor',
   seed,
@@ -151,6 +165,7 @@ export function ControlBar({
   onMoreContrast,
   onLessContrast,
   onSave,
+  onShare,
   onFullscreen,
   isFullscreen,
   isConfigOpen,
@@ -168,31 +183,20 @@ export function ControlBar({
     );
   }
 
-  // Scroll hint: when config opens, briefly scroll right then back
-  const scrollRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!isConfigOpen) return;
-    const el = scrollRef.current;
-    if (!el) return;
-    // Wait a frame for layout
-    const raf = requestAnimationFrame(() => {
-      if (el.scrollWidth <= el.clientWidth) return; // no overflow, skip
-      const target = Math.min(80, el.scrollWidth - el.clientWidth);
-      el.scrollTo({ left: target, behavior: 'smooth' });
-      const timer = setTimeout(() => {
-        el.scrollTo({ left: 0, behavior: 'smooth' });
-      }, 400);
-      return () => clearTimeout(timer);
-    });
-    return () => cancelAnimationFrame(raf);
-  }, [isConfigOpen]);
-
-  // Editor mode: config controls + "Mentés" button
-  const saveButton = (
-    <IconButton label="Mentés" onClick={onSave} tone="success">
-      <DownloadIcon className="w-7 h-7" />
-      <span className="text-xs font-semibold tracking-tight">Mentés</span>
-    </IconButton>
+  // Editor mode: share + save buttons
+  const actionButtons = (
+    <div className="shrink-0 flex items-center gap-1">
+      {onShare && (
+        <IconButton label="Megosztás" onClick={onShare} tone="info" compact>
+          <ShareIcon className="w-6 h-6" />
+          <span className="text-[10px] font-semibold tracking-tight">Küldés</span>
+        </IconButton>
+      )}
+      <IconButton label="Mentés" onClick={onSave} tone="success" compact>
+        <DownloadIcon className="w-6 h-6" />
+        <span className="text-[10px] font-semibold tracking-tight">Mentés</span>
+      </IconButton>
+    </div>
   );
 
   return (
@@ -223,12 +227,28 @@ export function ControlBar({
             }
           />
 
-          {saveButton}
+          {actionButtons}
         </div>
 
-        {isConfigOpen && (
-          <div className="mt-2">
-            <div ref={scrollRef} className="flex items-center gap-2 overflow-x-auto whitespace-nowrap [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div
+          className={[
+            'overflow-hidden',
+            'transition-[max-height,opacity,transform] duration-250 ease-out',
+            isConfigOpen ? 'max-h-[140px] opacity-100 translate-y-0' : 'max-h-0 opacity-0 -translate-y-1 pointer-events-none',
+          ].join(' ')}
+          aria-hidden={!isConfigOpen}
+        >
+          <div className="relative pt-2">
+            {/* Scroll affordance: fade + chevrons (does not block dragging) */}
+            <div className="pointer-events-none absolute right-0 top-2 bottom-0 w-12 bg-gradient-to-l from-zinc-900/75 to-transparent" />
+            <div className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-zinc-300/70 animate-pulse">
+              <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <polyline points="9 18 15 12 9 6" />
+                <polyline points="5 18 11 12 5 6" />
+              </svg>
+            </div>
+
+            <div className="pr-10 flex items-center gap-2 overflow-x-auto whitespace-nowrap [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               <ButtonGroup label="Váltogasd">
                 <IconButton label="Váltogasd" onClick={onRegenerate} compact>
                   <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -295,7 +315,7 @@ export function ControlBar({
               </ButtonGroup>
             </div>
           </div>
-        )}
+        </div>
       </div>
 
       {/* Desktop/tablet: keep richer layout */}
@@ -387,7 +407,7 @@ export function ControlBar({
           </IconButton>
         </ButtonGroup>
 
-        {saveButton}
+        {actionButtons}
       </div>
     </div>
   );
