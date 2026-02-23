@@ -296,25 +296,66 @@ export function CameraView({ hideChrome }: { hideChrome: (hide: boolean) => void
     pulseStateRef.current.startTime = Date.now();
   }, [videoRef]);
 
-  // Save flow: instruction popup → fullscreen preview for screenshot
-  const [saveStep, setSaveStep] = useState<'idle' | 'instructions' | 'preview'>('idle');
+  // Save flow: fullscreen-capable → instructions → preview; otherwise → download → popup
+  const [saveStep, setSaveStep] = useState<'idle' | 'instructions' | 'preview' | 'downloaded'>('idle');
   const [screenshotUrl, setScreenshotUrl] = useState<string | null>(null);
+  const canFullscreen = typeof document.documentElement.requestFullscreen === 'function';
 
-  const handleSave = useCallback(() => {
-    setSaveStep('instructions');
-  }, []);
+  const handleSave = useCallback(async () => {
+    if (canFullscreen) {
+      // Android / desktop: show instructions then fullscreen preview
+      setSaveStep('instructions');
+    } else {
+      // iOS / no fullscreen: download first, then show info popup
+      const offscreen = offscreenRef.current;
+      if (!offscreen) return;
+      const blob = await new Promise<Blob | null>((resolve) =>
+        offscreen.toBlob(resolve, 'image/jpeg', 0.92),
+      );
+      if (!blob) return;
+      const { saveBlob } = await import('../utils/capture');
+      await saveBlob(blob);
+      setSaveStep('downloaded');
+    }
+  }, [canFullscreen]);
 
-  const handleSaveContinue = useCallback(() => {
+  const handleSaveContinue = useCallback(async () => {
     const offscreen = offscreenRef.current;
     if (!offscreen) return;
     const url = offscreen.toDataURL('image/jpeg', 0.95);
     setScreenshotUrl(url);
     setSaveStep('preview');
+    try {
+      await document.documentElement.requestFullscreen();
+    } catch {
+      // Fullscreen denied — continue without it
+    }
   }, []);
 
-  const handleSaveClose = useCallback(() => {
+  const handleSaveClose = useCallback(async () => {
     setSaveStep('idle');
     setScreenshotUrl(null);
+    if (document.fullscreenElement) {
+      try {
+        await document.exitFullscreen();
+      } catch {
+        // ignore
+      }
+    }
+  }, []);
+
+  // Share via native share API
+  const handleShare = useCallback(async () => {
+    const offscreen = offscreenRef.current;
+    if (!offscreen) return;
+    const blob = await new Promise<Blob | null>((resolve) =>
+      offscreen.toBlob(resolve, 'image/jpeg', 0.92),
+    );
+    if (!blob) return;
+    const file = new File([blob], 'hamisx.jpg', { type: 'image/jpeg' });
+    if (navigator.share && navigator.canShare?.({ files: [file] })) {
+      try { await navigator.share({ files: [file] }); } catch { /* cancelled */ }
+    }
   }, []);
 
   // Back: return to capture mode
@@ -361,6 +402,26 @@ export function CameraView({ hideChrome }: { hideChrome: (hide: boolean) => void
             alt="Képernyőkép"
             className="max-w-full max-h-full object-contain"
           />
+        </div>
+      )}
+
+      {/* Save flow (iOS/no-fullscreen): file downloaded, show info popup */}
+      {saveStep === 'downloaded' && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center px-6" onClick={handleSaveClose}>
+          <div className="max-w-sm text-center" onClick={(e) => e.stopPropagation()}>
+            <p
+              className="text-white text-lg font-semibold leading-relaxed mb-6 px-4 py-4 rounded-2xl bg-black/30"
+              style={{ textShadow: '0 2px 8px rgba(0,0,0,0.7), 0 0 2px rgba(0,0,0,0.5)' }}
+            >
+              Most, hogy letöltötted a filet, nyisd meg és készíts róla képernyőképet, hogy a fotóid közé kerüljön!
+            </p>
+            <button
+              onClick={handleSaveClose}
+              className="px-8 py-3 rounded-xl bg-emerald-500/15 text-emerald-100 border border-emerald-400/25 hover:bg-emerald-500/25 active:scale-[0.97] transition text-lg font-semibold"
+            >
+              Rendben
+            </button>
+          </div>
         </div>
       )}
 
@@ -471,6 +532,7 @@ export function CameraView({ hideChrome }: { hideChrome: (hide: boolean) => void
                   onMoreContrast={() => setContrast((c) => Math.min(c + 0.1, 1.0))}
                   onLessContrast={() => setContrast((c) => Math.max(c - 0.1, 0.0))}
                   onSave={handleSave}
+              onShare={handleShare}
                   onFullscreen={toggleFullscreen}
                   isFullscreen={isFullscreen}
                   isConfigOpen={isConfigOpen}
@@ -494,6 +556,7 @@ export function CameraView({ hideChrome }: { hideChrome: (hide: boolean) => void
               onMoreContrast={() => setContrast((c) => Math.min(c + 0.1, 1.0))}
               onLessContrast={() => setContrast((c) => Math.max(c - 0.1, 0.0))}
               onSave={handleSave}
+              onShare={handleShare}
               onFullscreen={toggleFullscreen}
               isFullscreen={isFullscreen}
               isConfigOpen={isConfigOpen}
