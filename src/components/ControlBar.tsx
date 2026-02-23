@@ -205,7 +205,7 @@ export function ControlBar({
       <div className="md:hidden">
         <div className="flex items-stretch gap-2">
           <WideButton
-            label="Nyomj ide, hogy alakítgasd az X jelet!"
+            label="X alakjának változtatása"
             onClick={() => onConfigOpenChange(!isConfigOpen)}
             icon={
               <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">

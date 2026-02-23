@@ -8,6 +8,7 @@ export function useCamera() {
   const [error, setError] = useState<string>('');
 
   useEffect(() => {
+    let cancelled = false;
     let stream: MediaStream | null = null;
 
     async function start() {
@@ -32,6 +33,7 @@ export function useCamera() {
             audio: false,
           });
         } catch (err) {
+          if (cancelled) return;
           setError(
             err instanceof DOMException && err.name === 'NotAllowedError'
               ? 'Kamera engedély megtagadva. Kérlek engedélyezd a kamera hozzáférést.'
@@ -42,16 +44,27 @@ export function useCamera() {
         }
       }
 
+      if (cancelled) {
+        stream?.getTracks().forEach((t) => t.stop());
+        return;
+      }
+
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
-        await videoRef.current.play();
-        setStatus('active');
+        try {
+          await videoRef.current.play();
+        } catch {
+          // play() interrupted by cleanup — safe to ignore
+          return;
+        }
+        if (!cancelled) setStatus('active');
       }
     }
 
     start();
 
     return () => {
+      cancelled = true;
       stream?.getTracks().forEach((t) => t.stop());
     };
   }, []);
