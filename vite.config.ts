@@ -4,9 +4,4 @@ import tailwindcss from '@tailwindcss/vite'
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
-  server: {
-    allowedHosts: process.env.NGROK
-      ? [`${process.env.NGROK}.ngrok-free.app`]
-      : [],
-  },
 })
