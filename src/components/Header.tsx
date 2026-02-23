@@ -45,13 +45,24 @@ export function Header() {
         viewBox="0 0 32 32"
         className="h-7 w-7"
         fill="none"
-        stroke="currentColor"
-        strokeWidth="2.5"
+        strokeWidth="3"
         strokeLinecap="round"
       >
-        <circle cx="16" cy="16" r="14" className="text-zinc-500" />
-        <line x1="10" y1="10" x2="22" y2="22" className="text-red-500" />
-        <line x1="22" y1="10" x2="10" y2="22" className="text-red-500" />
+        {/* Red layer — offset left & up */}
+        <g stroke="#DD1111" opacity="0.85" transform="translate(-1.2, -0.8)">
+          <line x1="10" y1="10" x2="22" y2="22" />
+          <line x1="22" y1="10" x2="10" y2="22" />
+        </g>
+        {/* Green layer — offset right & down */}
+        <g stroke="#009B3A" opacity="0.85" transform="translate(1.2, 0.8)">
+          <line x1="10" y1="10" x2="22" y2="22" />
+          <line x1="22" y1="10" x2="10" y2="22" />
+        </g>
+        {/* White main X on top */}
+        <g stroke="#ffffff">
+          <line x1="10" y1="10" x2="22" y2="22" />
+          <line x1="22" y1="10" x2="10" y2="22" />
+        </g>
       </svg>
       <span className="text-base font-semibold tracking-tight text-white">
         HamisX

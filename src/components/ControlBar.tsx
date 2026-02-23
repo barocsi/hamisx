@@ -1,3 +1,5 @@
+import { useEffect, useRef } from 'react';
+
 interface ControlBarProps {
   mode?: 'capture' | 'editor';
   seed: number;
@@ -166,6 +168,25 @@ export function ControlBar({
     );
   }
 
+  // Scroll hint: when config opens, briefly scroll right then back
+  const scrollRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!isConfigOpen) return;
+    const el = scrollRef.current;
+    if (!el) return;
+    // Wait a frame for layout
+    const raf = requestAnimationFrame(() => {
+      if (el.scrollWidth <= el.clientWidth) return; // no overflow, skip
+      const target = Math.min(80, el.scrollWidth - el.clientWidth);
+      el.scrollTo({ left: target, behavior: 'smooth' });
+      const timer = setTimeout(() => {
+        el.scrollTo({ left: 0, behavior: 'smooth' });
+      }, 400);
+      return () => clearTimeout(timer);
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [isConfigOpen]);
+
   // Editor mode: config controls + "Mentés" button
   const saveButton = (
     <IconButton label="Mentés" onClick={onSave} tone="success">
@@ -207,7 +228,7 @@ export function ControlBar({
 
         {isConfigOpen && (
           <div className="mt-2">
-            <div className="flex items-center gap-2 overflow-x-auto whitespace-nowrap [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            <div ref={scrollRef} className="flex items-center gap-2 overflow-x-auto whitespace-nowrap [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               <ButtonGroup label="Váltogasd">
                 <IconButton label="Váltogasd" onClick={onRegenerate} compact>
                   <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">

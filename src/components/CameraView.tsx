@@ -349,16 +349,39 @@ export function CameraView({ hideChrome }: { hideChrome: (hide: boolean) => void
               className="absolute touch-none"
             />
 
-            {/* Capture mode: instructional overlay text */}
+            {/* Capture mode: instructional text + shutter button overlaid on camera */}
             {!isEditor && (
-              <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-10">
-                <span
-                  className="text-white text-2xl font-semibold text-center px-6"
-                  style={{ textShadow: '0 2px 8px rgba(0,0,0,0.7), 0 0 2px rgba(0,0,0,0.5)' }}
+              <>
+                <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-10">
+                  <span
+                    className="text-white text-2xl font-semibold text-center px-6"
+                    style={{ textShadow: '0 2px 8px rgba(0,0,0,0.7), 0 0 2px rgba(0,0,0,0.5)' }}
+                  >
+                    1. Fotózd le a papírt!
+                  </span>
+                </div>
+                <button
+                  onClick={handleCapture}
+                  aria-label="Fotó"
+                  className="absolute bottom-6 left-1/2 -translate-x-1/2 z-20 w-16 h-16 active:scale-90 transition"
                 >
-                  1. Fotózd le a papírt!
-                </span>
-              </div>
+                  {/* Red ring — offset left & up */}
+                  <div className="absolute inset-0 rounded-full border-[3px] border-red-500 opacity-80" style={{ transform: 'translate(-2px, -1.5px)' }} />
+                  {/* Green ring — offset right & down */}
+                  <div className="absolute inset-0 rounded-full border-[3px] border-green-500 opacity-80" style={{ transform: 'translate(2px, 1.5px)' }} />
+                  {/* White main ring */}
+                  <div className="absolute inset-0 rounded-full border-[3px] border-white bg-white/10 shadow-lg" />
+                  {/* Inner circle with same glitch */}
+                  <div className="absolute inset-[5px] rounded-full border-2 border-red-500/60" style={{ transform: 'translate(-2px, -1.5px)' }} />
+                  <div className="absolute inset-[5px] rounded-full border-2 border-green-500/60" style={{ transform: 'translate(2px, 1.5px)' }} />
+                  <div className="absolute inset-[5px] rounded-full border-2 border-white/60" />
+                  {/* Camera icon */}
+                  <svg viewBox="0 0 24 24" className="absolute inset-0 m-auto w-7 h-7 text-white drop-shadow" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+                    <circle cx="12" cy="13" r="4" />
+                  </svg>
+                </button>
+              </>
             )}
 
             {/* Editor mode: back button */}
@@ -366,11 +389,12 @@ export function CameraView({ hideChrome }: { hideChrome: (hide: boolean) => void
               <button
                 onClick={handleBack}
                 aria-label="Vissza"
-                className="absolute top-3 left-3 z-20 w-10 h-10 flex items-center justify-center rounded-full bg-black/50 text-white/80 hover:bg-black/70 active:scale-95 transition"
+                className="absolute top-3 left-3 z-20 flex items-center gap-1.5 px-3 py-2 rounded-xl bg-zinc-800/70 backdrop-blur border border-zinc-700/40 text-zinc-100 hover:bg-zinc-700/80 active:scale-[0.97] transition text-sm font-medium"
               >
-                <svg viewBox="0 0 24 24" className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <svg viewBox="0 0 24 24" className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                   <polyline points="15 18 9 12 15 6" />
                 </svg>
+                Vissza
               </button>
             )}
 
@@ -397,28 +421,6 @@ export function CameraView({ hideChrome }: { hideChrome: (hide: boolean) => void
               </div>
             )}
           </div>
-
-          {/* Bottom bar: capture mode shows photo button, editor mode shows full control bar */}
-          {!isEditor && (
-            <ControlBar
-              mode="capture"
-              seed={seed}
-              onRegenerate={() => {}}
-              onScaleUp={() => {}}
-              onScaleDown={() => {}}
-              onThicken={() => {}}
-              onThin={() => {}}
-              onMoreRandom={() => {}}
-              onLessRandom={() => {}}
-              onMoreContrast={() => {}}
-              onLessContrast={() => {}}
-              onSave={handleCapture}
-              onFullscreen={toggleFullscreen}
-              isFullscreen={isFullscreen}
-              isConfigOpen={false}
-              onConfigOpenChange={() => {}}
-            />
-          )}
 
           {isEditor && !isConfigOpen && (
             <ControlBar
