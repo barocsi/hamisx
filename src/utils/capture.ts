@@ -7,12 +7,18 @@ function cameraFilename(): string {
   return `IMG_${date}_${time}.jpg`;
 }
 
+/** Detect iOS (Safari/Chrome on iPhone/iPad) where share API saves to Photos */
+function isIOS(): boolean {
+  return /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+}
+
 export async function saveBlob(blob: Blob): Promise<void> {
   const filename = cameraFilename();
   const file = new File([blob], filename, { type: 'image/jpeg' });
 
-  // iOS Safari / mobile: share API saves directly to Photos
-  if (navigator.share && navigator.canShare?.({ files: [file] })) {
+  // On iOS, share API is the best way to save directly to Photos
+  if (isIOS() && navigator.share && navigator.canShare?.({ files: [file] })) {
     try {
       await navigator.share({ files: [file] });
       return;
@@ -21,7 +27,7 @@ export async function saveBlob(blob: Blob): Promise<void> {
     }
   }
 
-  // Standard download fallback
+  // Download: saves to Downloads on Android/desktop
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
