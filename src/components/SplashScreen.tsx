@@ -1,0 +1,111 @@
+import { useMemo } from 'react';
+
+function GlitchyX({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 32 32" className={className} fill="none" strokeWidth="3" strokeLinecap="round">
+      <g stroke="#DD1111" opacity="0.85" transform="translate(-1.2, -0.8)">
+        <line x1="10" y1="10" x2="22" y2="22" />
+        <line x1="22" y1="10" x2="10" y2="22" />
+      </g>
+      <g stroke="#009B3A" opacity="0.85" transform="translate(1.2, 0.8)">
+        <line x1="10" y1="10" x2="22" y2="22" />
+        <line x1="22" y1="10" x2="10" y2="22" />
+      </g>
+      <g stroke="#ffffff">
+        <line x1="10" y1="10" x2="22" y2="22" />
+        <line x1="22" y1="10" x2="10" y2="22" />
+      </g>
+    </svg>
+  );
+}
+
+export function SplashScreen({ onStart }: { onStart: () => void }) {
+  const isMobile = useMemo(() => {
+    return /Android|iPhone|iPad|iPod|webOS|BlackBerry|IEMobile|Opera Mini/i.test(
+      navigator.userAgent,
+    ) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  }, []);
+
+  return (
+    <div
+      className="flex flex-col items-center justify-center min-h-dvh text-white px-6 py-10"
+      style={{ background: 'radial-gradient(ellipse at 50% 100%, #2a2a2a 0%, #111111 60%, #0a0a0a 100%)' }}
+    >
+      <div className="relative w-28 h-28 mb-4 flex items-center justify-center">
+        {/* Rotating tricolor ring */}
+        <svg viewBox="0 0 100 100" className="absolute inset-0 w-full h-full animate-spin" style={{ animationDuration: '4s' }}>
+          {[0, 1, 2, 3, 4, 5].map((i) => {
+            const colors = ['#DD1111', '#FFFFFF', '#009B3A', '#DD1111', '#FFFFFF', '#009B3A'];
+            const segAngle = (Math.PI * 2) / 6;
+            const gap = 0.12;
+            const r = 46;
+            const startAngle = i * segAngle;
+            const endAngle = startAngle + segAngle * (1 - gap);
+            const x1 = 50 + r * Math.cos(startAngle);
+            const y1 = 50 + r * Math.sin(startAngle);
+            const x2 = 50 + r * Math.cos(endAngle);
+            const y2 = 50 + r * Math.sin(endAngle);
+            return (
+              <path
+                key={i}
+                d={`M ${x1} ${y1} A ${r} ${r} 0 0 1 ${x2} ${y2}`}
+                fill="none"
+                stroke={colors[i]}
+                strokeWidth="3"
+                strokeLinecap="round"
+              />
+            );
+          })}
+        </svg>
+        <GlitchyX className="w-12 h-12" />
+      </div>
+
+      <h1 className="text-3xl font-bold tracking-tight mb-1">HAMIS-(X)</h1>
+      <hr className="w-full max-w-sm border-black/40 mb-6" />
+      <h2 className="text-xl text-red-700 font-bold tracking-tight mb-1 text-center align-center">Arra kényszerítenek, hogy fotózd le, hogy kire szavaztál? Így verd át őket</h2>
+      <hr className="w-full max-w-sm border-black/40 mb-6" />
+      <div className="max-w-sm text-center space-y-4 mb-8">
+        <div className="text-base leading-relaxed text-zinc-200">
+          <ol className="list-none space-y-3 mt-3 text-left">
+            <li className="flex items-start gap-3">
+              <span className="flex-shrink-0 w-7 h-7 rounded-full bg-zinc-700 flex items-center justify-center text-green-400 font-bold text-sm">1</span>
+              <span>Fotózd le a lapot üresen</span>
+            </li>
+            <li className="flex items-start gap-3">
+              <span className="flex-shrink-0 w-7 h-7 rounded-full bg-zinc-700 flex items-center justify-center text-green-400 font-bold text-sm">2</span>
+              <span>Tedd rá a hamis X-et (a következő oldalon) és mentsd le</span>
+            </li>
+            <li className="flex items-start gap-3">
+              <span className="flex-shrink-0 w-7 h-7 rounded-full bg-zinc-700 flex items-center justify-center text-green-400 font-bold text-sm">3</span>
+              <span>Ezek után a valódi szavazatodat (tényleg a papíron) add le másra</span>
+            </li>
+            <li className="flex items-start gap-3">
+              <span className="flex-shrink-0 w-7 h-7 rounded-full bg-zinc-700 flex items-center justify-center text-green-400 font-bold text-sm">4</span>
+              <span>Így ha kérik a bizonyítékot, be tudod mutatni a hamis X-es fotót 😇</span>
+            </li>
+          </ol>
+        </div>
+      </div>
+
+      <hr className="w-full max-w-sm border-black/40 mb-6" />
+
+      {!isMobile && (
+        <div className="flex items-center gap-2 mb-6 px-4 py-3 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-200 text-sm max-w-sm text-center">
+          <svg viewBox="0 0 24 24" className="w-5 h-5 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+            <line x1="12" y1="9" x2="12" y2="13" />
+            <line x1="12" y1="17" x2="12.01" y2="17" />
+          </svg>
+          <span>Ez az oldal mobilra készült. A legjobb élményért használj telefont!</span>
+        </div>
+      )}
+
+      <button
+        onClick={onStart}
+        className="px-8 py-3 rounded-xl bg-emerald-500/15 text-emerald-100 border border-emerald-400/25 hover:bg-emerald-500/25 active:scale-[0.97] transition text-lg font-semibold"
+      >
+        {isMobile ? 'Indítás' : 'Folytatás asztali gépen'}
+      </button>
+    </div>
+  );
+}

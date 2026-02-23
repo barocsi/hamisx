@@ -47,18 +47,18 @@ for (const [x1,y1,x2,y2] of lines) {
   ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
 }
 
-// "HamisX" title
+// "HAMIS-(X)" title
 ctx.font = '700 80px system-ui, -apple-system, sans-serif';
 ctx.fillStyle = '#ffffff';
 ctx.textBaseline = 'middle';
-ctx.fillText('HamisX', 660, 295);
+ctx.fillText('HAMIS-(X)', 660, 295);
 
 // Tagline
 ctx.font = '500 28px system-ui, -apple-system, sans-serif';
 ctx.fillStyle = '#a1a1aa';
 ctx.textAlign = 'center';
 ctx.textBaseline = 'middle';
-ctx.fillText('Generálj a fotódra teljesen hihető kézzel írt X-et!', 600, 530);
+ctx.fillText('Generálj a fotódra teljesen hihető, kézzel írt X-et!', 600, 530);
 
 // Auto-download
 c.toBlob(function(blob) {

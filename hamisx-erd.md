@@ -32,5 +32,5 @@ Control buttons on the bottom:
 
 # UX
 2 sections:
-Header: HamisX (some generated X in a circle logo) (32px height max).
+Header: HAMIS-(X) (some generated X in a circle logo) (32px height max).
 Mid-section: X-projector part (camera immediately opens)

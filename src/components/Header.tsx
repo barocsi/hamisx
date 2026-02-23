@@ -66,7 +66,7 @@ export function Header() {
         </g>
       </svg>
       <span className="min-w-0 truncate text-base tracking-tight text-white">
-        <span className="font-semibold">HamisX</span><span style={{ opacity: 0.5, fontSize: '0.8em' }}> - Hihető Kézi (X) generátor!</span>
+        <span className="font-semibold">HAMIS-(X)</span><span style={{ opacity: 0.5, fontSize: '0.8em' }}> - Hihető Kézi (X) generátor!</span>
       </span>
       <div className="ml-auto">
         <EmailImage />
