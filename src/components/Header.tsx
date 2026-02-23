@@ -65,8 +65,8 @@ export function Header() {
           <line x1="22" y1="10" x2="10" y2="22" />
         </g>
       </svg>
-      <span className="text-base font-semibold tracking-tight text-white">
-        HamisX
+      <span className="text-base tracking-tight text-white">
+        <span className="font-semibold">HamisX</span><span style={{ opacity: 0.5 }}> - Generálj tök hihető hamis X-et a papírodra!</span>
       </span>
       <div className="ml-auto">
         <EmailImage />
