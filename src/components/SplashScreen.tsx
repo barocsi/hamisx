@@ -60,9 +60,9 @@ export function SplashScreen({ onStart }: { onStart: () => void }) {
         <GlitchyX className="w-12 h-12" />
       </div>
 
-      <h1 className="text-3xl font-bold tracking-tight mb-1">HAMIS-(X)</h1>
-      <hr className="w-full max-w-sm border-black/40 mb-6" />
-      <h2 className="text-xl text-red-700 font-bold tracking-tight mb-1 text-center align-center">Arra kényszerítenek, hogy fotózd le, hogy kire szavaztál? Így verd át őket</h2>
+      <h1 className="text-3xl font-bold tracking-tight mb-3">HAMIS-(X)</h1>
+      <hr className="w-full max-w-sm border-black/40 mb-3" />
+      <h2 className="text-xl text-red-700 font-bold tracking-tight mb-3 text-center align-center">Arra kényszerítenek, hogy fotózd le, hogy kire szavaztál? Így verd át őket</h2>
       <hr className="w-full max-w-sm border-black/40 mb-6" />
       <div className="max-w-sm text-center space-y-4 mb-8">
         <div className="text-base leading-relaxed text-zinc-200">
