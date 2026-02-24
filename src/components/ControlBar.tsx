@@ -1,3 +1,7 @@
+function trackEvent(action: string) {
+  window.gtag?.('event', action, { event_category: 'controlbar' });
+}
+
 interface ControlBarProps {
   mode?: 'capture' | 'editor';
   seed: number;
@@ -37,10 +41,10 @@ function IconButton({
 }) {
   const toneClass =
     tone === 'success'
-      ? 'bg-emerald-500/15 text-emerald-100 border-emerald-400/25 hover:bg-emerald-500/20'
+      ? 'bg-emerald-500/15 text-emerald-100 border-emerald-400/25 hover:bg-emerald-500/25 hover:border-emerald-400/40 hover:shadow-[0_0_12px_rgba(16,185,129,0.2)] active:bg-emerald-500/30'
       : tone === 'info'
-        ? 'bg-blue-500/15 text-blue-100 border-blue-400/25 hover:bg-blue-500/20'
-        : 'bg-zinc-800/45 text-zinc-200 border-zinc-700/35 hover:bg-zinc-800/70';
+        ? 'bg-blue-500/15 text-blue-100 border-blue-400/25 hover:bg-blue-500/25 hover:border-blue-400/40 hover:shadow-[0_0_12px_rgba(59,130,246,0.2)] active:bg-blue-500/30'
+        : 'bg-zinc-800/45 text-zinc-200 border-zinc-700/35 hover:bg-zinc-700/60 hover:border-zinc-600/50 hover:shadow-[0_0_10px_rgba(255,255,255,0.04)] active:bg-zinc-700/80';
 
   const sizeClass = big
     ? 'min-w-[104px] min-h-[120px] px-4 py-3'
@@ -57,7 +61,9 @@ function IconButton({
         'flex flex-col items-center justify-center gap-0.5',
         'border',
         'rounded-xl',
-        'active:scale-[0.98] transition',
+        'transition-all duration-150 ease-out',
+        'hover:scale-[1.04] hover:-translate-y-[1px]',
+        'active:scale-[0.95] active:translate-y-0',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/40 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950',
         sizeClass,
         stretch ? 'self-stretch h-full' : '',
@@ -106,8 +112,11 @@ function WideButton({
         'flex items-center gap-3',
         'border rounded-xl',
         'px-3 py-3',
-        'bg-zinc-800/45 text-zinc-200 border-zinc-700/35 hover:bg-zinc-800/70',
-        'active:scale-[0.99] transition',
+        'bg-zinc-800/45 text-zinc-200 border-zinc-700/35',
+        'hover:bg-zinc-700/60 hover:border-zinc-600/50 hover:shadow-[0_0_10px_rgba(255,255,255,0.04)]',
+        'transition-all duration-150 ease-out',
+        'hover:scale-[1.01] hover:-translate-y-[1px]',
+        'active:scale-[0.98] active:translate-y-0 active:bg-zinc-700/80',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/40 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950',
       ].join(' ')}
     >
@@ -152,9 +161,28 @@ function DownloadIcon({ className }: { className?: string }) {
   );
 }
 
+function RegenerateXIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+      <style>{`
+        @keyframes wobble {
+          0%, 100% { transform: rotate(0deg) scale(1); }
+          15% { transform: rotate(2deg) scale(1.02); }
+          30% { transform: rotate(-1.5deg) scale(0.98); }
+          45% { transform: rotate(1deg) scale(1.01); }
+          60% { transform: rotate(-2deg) scale(0.99); }
+          75% { transform: rotate(1.5deg) scale(1.01); }
+          90% { transform: rotate(-0.5deg) scale(1); }
+        }
+      `}</style>
+      <path d="M5 5 C7 8, 10 12, 12 13 C14 15, 17 18, 19 19" />
+      <path d="M19 5 C17 7, 14 11, 12 13 C10 15, 7 18, 5 19" />
+    </svg>
+  );
+}
+
 export function ControlBar({
   mode = 'editor',
-  seed,
   onRegenerate,
   onScaleUp,
   onScaleDown,
@@ -175,7 +203,7 @@ export function ControlBar({
   if (mode === 'capture') {
     return (
       <div className="w-full shrink-0 bg-zinc-900/75 backdrop-blur border-t border-zinc-800/60 px-2 py-3 flex justify-center">
-        <IconButton label="Fotó" onClick={onSave} tone="success" big>
+        <IconButton label="Fotó" onClick={() => { trackEvent('capture_photo'); onSave(); }} tone="success" big>
           <CameraIcon className="w-9 h-9" />
           <span className="text-sm font-semibold tracking-tight">Fotó</span>
         </IconButton>
@@ -188,19 +216,31 @@ export function ControlBar({
     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
   // Editor mode: share + save buttons
-  const actionButtons = (
-    <div className="shrink-0 flex items-center gap-1">
+  const actionButtonsInner = (
+    <>
       {onShare && !isIOS && (
-        <IconButton label="Küldés" onClick={onShare} tone="info" compact>
+        <IconButton label="Küldés" onClick={() => { trackEvent('share'); onShare!(); }} tone="info" compact>
           <ShareIcon className="w-6 h-6" />
           <span className="text-[10px] font-semibold tracking-tight">Küldés</span>
         </IconButton>
       )}
-      <IconButton label="Mentés" onClick={onSave} tone="success" compact>
+      <IconButton label="Mentés" onClick={() => { trackEvent('save'); onSave(); }} tone="success" compact>
         <DownloadIcon className="w-6 h-6" />
         <span className="text-[10px] font-semibold tracking-tight">Mentés</span>
       </IconButton>
+    </>
+  );
+
+  const actionButtonsMobile = (
+    <div className="shrink-0 flex items-center gap-1">
+      {actionButtonsInner}
     </div>
+  );
+
+  const actionButtonsDesktop = (
+    <ButtonGroup label={onShare && !isIOS ? 'Küldés / Mentés' : 'Mentés'}>
+      {actionButtonsInner}
+    </ButtonGroup>
   );
 
   return (
@@ -208,28 +248,14 @@ export function ControlBar({
       {/* Mobile: accordion + save */}
       <div className="md:hidden">
         <div className="flex items-stretch gap-2">
-            <IconButton label="X váltogatása!" onClick={onRegenerate} compact>
-              <svg viewBox="0 0 24 24" className="w-5 h-5 animate-[wobble_3s_ease-in-out_infinite]" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                <style>{`
-                  @keyframes wobble {
-                    0%, 100% { transform: rotate(0deg) scale(1); }
-                    15% { transform: rotate(2deg) scale(1.02); }
-                    30% { transform: rotate(-1.5deg) scale(0.98); }
-                    45% { transform: rotate(1deg) scale(1.01); }
-                    60% { transform: rotate(-2deg) scale(0.99); }
-                    75% { transform: rotate(1.5deg) scale(1.01); }
-                    90% { transform: rotate(-0.5deg) scale(1); }
-                  }
-                `}</style>
-                <path d="M5 5 C7 8, 10 12, 12 13 C14 15, 17 18, 19 19" />
-                <path d="M19 5 C17 7, 14 11, 12 13 C10 15, 7 18, 5 19" />
-              </svg>
+            <IconButton label="X váltogatása!" onClick={() => { trackEvent('regenerate'); onRegenerate(); }} compact>
+              <RegenerateXIcon className="w-5 h-5 animate-[wobble_3s_ease-in-out_infinite]" />
               <span className="text-[10px] tabular-nums opacity-80">X váltogatása!</span>
             </IconButton>
 
           <WideButton
             label="Szűrők"
-            onClick={() => onConfigOpenChange(!isConfigOpen)}
+            onClick={() => { trackEvent(isConfigOpen ? 'filters_close' : 'filters_open'); onConfigOpenChange(!isConfigOpen); }}
             icon={
               <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <line x1="4" y1="21" x2="4" y2="14" />
@@ -250,7 +276,7 @@ export function ControlBar({
             }
           />
 
-          {actionButtons}
+          {actionButtonsMobile}
         </div>
 
         <div
@@ -273,13 +299,13 @@ export function ControlBar({
 
             <div className="pr-10 flex items-center gap-2 overflow-x-auto whitespace-nowrap [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               <ButtonGroup label="Méret">
-                <IconButton label="Kisebb" onClick={onScaleDown} compact>
+                <IconButton label="Kisebb" onClick={() => { trackEvent('scale_down'); onScaleDown(); }} compact>
                   <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
                     <circle cx="11" cy="11" r="8" />
                     <line x1="7" y1="11" x2="15" y2="11" />
                   </svg>
                 </IconButton>
-                <IconButton label="Nagyobb" onClick={onScaleUp} compact>
+                <IconButton label="Nagyobb" onClick={() => { trackEvent('scale_up'); onScaleUp(); }} compact>
                   <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
                     <circle cx="11" cy="11" r="8" />
                     <line x1="7" y1="11" x2="15" y2="11" />
@@ -289,12 +315,12 @@ export function ControlBar({
               </ButtonGroup>
 
               <ButtonGroup label="Vastagság">
-                <IconButton label="Vékonyabb" onClick={onThin} compact>
+                <IconButton label="Vékonyabb" onClick={() => { trackEvent('thin'); onThin(); }} compact>
                   <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                     <polyline points="6 9 12 15 18 9" />
                   </svg>
                 </IconButton>
-                <IconButton label="Vastagabb" onClick={onThicken} compact>
+                <IconButton label="Vastagabb" onClick={() => { trackEvent('thicken'); onThicken(); }} compact>
                   <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                     <polyline points="6 15 12 9 18 15" />
                   </svg>
@@ -302,12 +328,12 @@ export function ControlBar({
               </ButtonGroup>
 
               <ButtonGroup label="Összevissza">
-                <IconButton label="Kevesebb" onClick={onLessRandom} compact>
+                <IconButton label="Kevesebb" onClick={() => { trackEvent('less_random'); onLessRandom(); }} compact>
                   <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                     <polyline points="6 9 12 15 18 9" />
                   </svg>
                 </IconButton>
-                <IconButton label="Több" onClick={onMoreRandom} compact>
+                <IconButton label="Több" onClick={() => { trackEvent('more_random'); onMoreRandom(); }} compact>
                   <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                     <polyline points="6 15 12 9 18 15" />
                   </svg>
@@ -315,12 +341,12 @@ export function ControlBar({
               </ButtonGroup>
 
               <ButtonGroup label="Kontraszt">
-                <IconButton label="Halványabb" onClick={onLessContrast} compact>
+                <IconButton label="Halványabb" onClick={() => { trackEvent('less_contrast'); onLessContrast(); }} compact>
                   <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                     <polyline points="6 9 12 15 18 9" />
                   </svg>
                 </IconButton>
-                <IconButton label="Sötétebb" onClick={onMoreContrast} compact>
+                <IconButton label="Sötétebb" onClick={() => { trackEvent('more_contrast'); onMoreContrast(); }} compact>
                   <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                     <polyline points="6 15 12 9 18 15" />
                   </svg>
@@ -334,23 +360,19 @@ export function ControlBar({
       {/* Desktop/tablet: keep richer layout */}
       <div className="hidden md:flex items-stretch gap-2">
         <ButtonGroup label="Váltogasd">
-          <IconButton label="Váltogasd" onClick={onRegenerate} compact>
-            <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M23 4v6h-6" />
-              <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" />
-            </svg>
-            <span className="text-[10px] tabular-nums opacity-80">{seed}</span>
+          <IconButton label="Váltogasd" onClick={() => { trackEvent('regenerate'); onRegenerate(); }} compact>
+            <RegenerateXIcon className="w-5 h-5 animate-[wobble_3s_ease-in-out_infinite]" />
           </IconButton>
         </ButtonGroup>
 
         <ButtonGroup label="Méret">
-          <IconButton label="Kisebb" onClick={onScaleDown} compact>
+          <IconButton label="Kisebb" onClick={() => { trackEvent('scale_down'); onScaleDown(); }} compact>
             <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
               <circle cx="11" cy="11" r="8" />
               <line x1="7" y1="11" x2="15" y2="11" />
             </svg>
           </IconButton>
-          <IconButton label="Nagyobb" onClick={onScaleUp} compact>
+          <IconButton label="Nagyobb" onClick={() => { trackEvent('scale_up'); onScaleUp(); }} compact>
             <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
               <circle cx="11" cy="11" r="8" />
               <line x1="7" y1="11" x2="15" y2="11" />
@@ -360,12 +382,12 @@ export function ControlBar({
         </ButtonGroup>
 
         <ButtonGroup label="Vastagság">
-          <IconButton label="Vékonyabb" onClick={onThin} compact>
+          <IconButton label="Vékonyabb" onClick={() => { trackEvent('thin'); onThin(); }} compact>
             <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <polyline points="6 9 12 15 18 9" />
             </svg>
           </IconButton>
-          <IconButton label="Vastagabb" onClick={onThicken} compact>
+          <IconButton label="Vastagabb" onClick={() => { trackEvent('thicken'); onThicken(); }} compact>
             <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <polyline points="6 15 12 9 18 15" />
             </svg>
@@ -373,12 +395,12 @@ export function ControlBar({
         </ButtonGroup>
 
         <ButtonGroup label="Összevissza">
-          <IconButton label="Kevesebb" onClick={onLessRandom} compact>
+          <IconButton label="Kevesebb" onClick={() => { trackEvent('less_random'); onLessRandom(); }} compact>
             <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <polyline points="6 9 12 15 18 9" />
             </svg>
           </IconButton>
-          <IconButton label="Több" onClick={onMoreRandom} compact>
+          <IconButton label="Több" onClick={() => { trackEvent('more_random'); onMoreRandom(); }} compact>
             <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <polyline points="6 15 12 9 18 15" />
             </svg>
@@ -386,12 +408,12 @@ export function ControlBar({
         </ButtonGroup>
 
         <ButtonGroup label="Kontraszt">
-          <IconButton label="Halványabb" onClick={onLessContrast} compact>
+          <IconButton label="Halványabb" onClick={() => { trackEvent('less_contrast'); onLessContrast(); }} compact>
             <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <polyline points="6 9 12 15 18 9" />
             </svg>
           </IconButton>
-          <IconButton label="Sötétebb" onClick={onMoreContrast} compact>
+          <IconButton label="Sötétebb" onClick={() => { trackEvent('more_contrast'); onMoreContrast(); }} compact>
             <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <polyline points="6 15 12 9 18 15" />
             </svg>
@@ -399,7 +421,7 @@ export function ControlBar({
         </ButtonGroup>
 
         <ButtonGroup label={isFullscreen ? 'Kilép' : 'Teljes'}>
-          <IconButton label="Teljes képernyő" onClick={onFullscreen} compact>
+          <IconButton label="Teljes képernyő" onClick={() => { trackEvent(isFullscreen ? 'fullscreen_exit' : 'fullscreen_enter'); onFullscreen(); }} compact>
             <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               {isFullscreen ? (
                 <>
@@ -420,7 +442,7 @@ export function ControlBar({
           </IconButton>
         </ButtonGroup>
 
-        {actionButtons}
+        {actionButtonsDesktop}
       </div>
     </div>
   );

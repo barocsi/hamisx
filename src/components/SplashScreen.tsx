@@ -105,7 +105,7 @@ export function SplashScreen({ onStart }: { onStart: () => void }) {
       )}
 
       <button
-        onClick={onStart}
+        onClick={() => { window.gtag?.('event', 'start', { event_category: 'splash' }); onStart(); }}
         className="px-6 py-2.5 rounded-xl bg-emerald-500/15 text-emerald-100 border border-emerald-400/25 hover:bg-emerald-500/25 active:scale-[0.97] transition text-base font-semibold"
       >
         {isMobile ? 'Indítás' : 'Folytatás asztali gépen'}

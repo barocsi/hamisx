@@ -382,7 +382,7 @@ export function CameraView({ hideChrome }: { hideChrome: (hide: boolean) => void
               Most a teljes képernyőt mutatjuk a kész (X)-elt fotóval, csinálj képernyőképet, hogy a fotóid közé mentse (így nem buksz le)! Ha kész vagy koppints a képre a visszatéréshez!
             </p>
             <button
-              onClick={handleSaveContinue}
+              onClick={() => { window.gtag?.('event', 'save_continue', { event_category: 'save_flow' }); handleSaveContinue(); }}
               className="px-8 py-3 rounded-xl bg-emerald-500/15 text-emerald-100 border border-emerald-400/25 hover:bg-emerald-500/25 active:scale-[0.97] transition text-lg font-semibold"
             >
               Tovább
@@ -395,7 +395,7 @@ export function CameraView({ hideChrome }: { hideChrome: (hide: boolean) => void
       {saveStep === 'preview' && screenshotUrl && (
         <div
           className="fixed inset-0 z-50 bg-black flex items-center justify-center"
-          onClick={handleSaveClose}
+          onClick={() => { window.gtag?.('event', 'preview_close', { event_category: 'save_flow' }); handleSaveClose(); }}
         >
           <img
             src={screenshotUrl}
@@ -416,7 +416,7 @@ export function CameraView({ hideChrome }: { hideChrome: (hide: boolean) => void
               Most, hogy letöltötted a filet, nyisd meg és készíts róla képernyőképet, hogy a fotóid közé kerüljön!
             </p>
             <button
-              onClick={handleSaveClose}
+              onClick={() => { window.gtag?.('event', 'save_done', { event_category: 'save_flow' }); handleSaveClose(); }}
               className="px-8 py-3 rounded-xl bg-emerald-500/15 text-emerald-100 border border-emerald-400/25 hover:bg-emerald-500/25 active:scale-[0.97] transition text-lg font-semibold"
             >
               Rendben
@@ -468,7 +468,7 @@ export function CameraView({ hideChrome }: { hideChrome: (hide: boolean) => void
                   </span>
                 </div>
                 <button
-                  onClick={handleCapture}
+                  onClick={() => { window.gtag?.('event', 'capture_photo', { event_category: 'camera' }); handleCapture(); }}
                   aria-label="Fotó"
                   className="absolute bottom-6 left-1/2 -translate-x-1/2 z-20 w-16 h-16 active:scale-90 transition"
                 >
@@ -494,7 +494,7 @@ export function CameraView({ hideChrome }: { hideChrome: (hide: boolean) => void
             {/* Editor mode: back button */}
             {isEditor && (
               <button
-                onClick={handleBack}
+                onClick={() => { window.gtag?.('event', 'back', { event_category: 'editor' }); handleBack(); }}
                 aria-label="Vissza"
                 className="absolute top-3 left-3 z-20 flex items-center gap-1.5 px-3 py-2 rounded-xl bg-zinc-800/70 backdrop-blur border border-zinc-700/40 text-zinc-100 hover:bg-zinc-700/80 active:scale-[0.97] transition text-sm font-medium"
               >

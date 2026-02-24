@@ -25,6 +25,7 @@ function EmailImage() {
   }, []);
 
   const handleClick = useCallback(() => {
+    window.gtag?.('event', 'email_click', { event_category: 'header' });
     const a = [105, 110, 102, 111, 64, 104, 97, 109, 105, 115, 120, 46, 99, 111, 109];
     window.location.href = 'mai' + 'lto:' + a.map(c => String.fromCharCode(c)).join('');
   }, []);
@@ -65,8 +66,8 @@ export function Header() {
           <line x1="22" y1="10" x2="10" y2="22" />
         </g>
       </svg>
-      <span className="min-w-0 truncate text-base tracking-tight text-white">
-        <span className="font-semibold">HAMIS-(X)</span><span style={{ opacity: 0.5, fontSize: '0.8em' }}> - Verd át a Csalókat!</span>
+      <span className="min-w-0 truncate text-base text-sm tracking-tight text-white">
+        <span className="font-semibold">HAMIS (X)</span><span style={{ opacity: 0.5, fontSize: '0.9em' }}> - Verd át a Csalókat!</span>
       </span>
       <div className="ml-auto">
         <EmailImage />

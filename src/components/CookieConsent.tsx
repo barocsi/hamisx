@@ -3,6 +3,8 @@ import { useState, useEffect } from 'react';
 const COOKIE_NAME = 'hamisx_consent';
 const GA_ID = 'G-F1BGFJGCH6';
 
+let didSendInitialPageView = false;
+
 function getConsent(): boolean {
   return document.cookie.split('; ').some(c => c.startsWith(`${COOKIE_NAME}=1`));
 }
@@ -12,18 +14,38 @@ function setConsent() {
   document.cookie = `${COOKIE_NAME}=1; expires=${expires}; path=/; SameSite=Lax`;
 }
 
-function loadGA() {
-  if (document.querySelector(`script[src*="gtag/js?id=${GA_ID}"]`)) return;
-
-  const script = document.createElement('script');
-  script.async = true;
-  script.src = `https://www.googletagmanager.com/gtag/js?id=${GA_ID}`;
-  document.head.appendChild(script);
-
+function grantAnalyticsConsentAndTrackPageView() {
+  // Always queue to `dataLayer` even if gtag.js hasn't loaded yet.
   window.dataLayer = window.dataLayer || [];
-  window.gtag = function (...args: unknown[]) { window.dataLayer!.push(args); };
-  window.gtag('js', new Date());
-  window.gtag('config', GA_ID);
+
+  const callGtag = (...args: unknown[]) => {
+    if (window.gtag) {
+      window.gtag(...args);
+      return;
+    }
+    window.dataLayer!.push(args);
+  };
+
+  callGtag('consent', 'update', {
+    analytics_storage: 'granted',
+    // Keep ads-related storage denied (no ads tracking).
+    ad_storage: 'denied',
+    ad_user_data: 'denied',
+    ad_personalization: 'denied',
+  });
+
+  if (didSendInitialPageView) return;
+  didSendInitialPageView = true;
+
+  // Re-run config after consent so GA4 actually starts sending hits.
+  callGtag('config', GA_ID, { send_page_view: true });
+
+  // Also send an explicit page_view to avoid relying on config behavior.
+  callGtag('event', 'page_view', {
+    page_title: document.title,
+    page_location: window.location.href,
+    page_path: window.location.pathname + window.location.search,
+  });
 }
 
 declare global {
@@ -38,7 +60,7 @@ export function CookieConsent() {
 
   useEffect(() => {
     if (getConsent()) {
-      loadGA();
+      grantAnalyticsConsentAndTrackPageView();
     } else {
       setVisible(true);
     }
@@ -57,6 +79,7 @@ export function CookieConsent() {
         <div className="flex gap-3 justify-center">
           <button
             onClick={() => {
+              window.gtag?.('event', 'consent_reject', { event_category: 'consent' });
               window.location.href = 'https://atlatszo.hu';
             }}
             className="px-5 py-2.5 rounded-xl bg-zinc-700 hover:bg-zinc-600 text-zinc-300 text-sm font-medium transition-colors cursor-pointer"
@@ -66,7 +89,8 @@ export function CookieConsent() {
           <button
             onClick={() => {
               setConsent();
-              loadGA();
+              grantAnalyticsConsentAndTrackPageView();
+              window.gtag?.('event', 'consent_accept', { event_category: 'consent' });
               setVisible(false);
             }}
             className="px-5 py-2.5 rounded-xl bg-white hover:bg-zinc-200 text-black text-sm font-medium transition-colors cursor-pointer"
