@@ -183,10 +183,14 @@ export function ControlBar({
     );
   }
 
+  // On iOS, share and save both open the share sheet, so hide the redundant share button
+  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
   // Editor mode: share + save buttons
   const actionButtons = (
     <div className="shrink-0 flex items-center gap-1">
-      {onShare && (
+      {onShare && !isIOS && (
         <IconButton label="Küldés" onClick={onShare} tone="info" compact>
           <ShareIcon className="w-6 h-6" />
           <span className="text-[10px] font-semibold tracking-tight">Küldés</span>
