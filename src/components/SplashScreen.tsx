@@ -62,7 +62,7 @@ export function SplashScreen({ onStart }: { onStart: () => void }) {
 
       <h1 className="text-2xl font-bold tracking-tight mb-2">HAMIS-(X)</h1>
       <hr className="w-full max-w-xs border-black/40 mb-2" />
-      <h2 className="text-base text-red-700 font-bold tracking-tight mb-2 text-center px-2">Arra kényszerítenek, hogy fotózd le, hogy kire szavaztál? Így verd át őket</h2>
+      <h2 className="text-base text-red-700 font-bold tracking-tight mb-2 text-center px-2">Arra kényszerítenek, hogy fotózd le, hogy kire szavaztál? Így verd át őket!</h2>
       <hr className="w-full max-w-xs border-black/40 mb-3" />
       <div className="max-w-xs text-center mb-5">
         <div className="text-sm leading-relaxed text-zinc-200">
