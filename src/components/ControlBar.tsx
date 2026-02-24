@@ -208,8 +208,27 @@ export function ControlBar({
       {/* Mobile: accordion + save */}
       <div className="md:hidden">
         <div className="flex items-stretch gap-2">
+            <IconButton label="X váltogatása!" onClick={onRegenerate} compact>
+              <svg viewBox="0 0 24 24" className="w-5 h-5 animate-[wobble_3s_ease-in-out_infinite]" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                <style>{`
+                  @keyframes wobble {
+                    0%, 100% { transform: rotate(0deg) scale(1); }
+                    15% { transform: rotate(2deg) scale(1.02); }
+                    30% { transform: rotate(-1.5deg) scale(0.98); }
+                    45% { transform: rotate(1deg) scale(1.01); }
+                    60% { transform: rotate(-2deg) scale(0.99); }
+                    75% { transform: rotate(1.5deg) scale(1.01); }
+                    90% { transform: rotate(-0.5deg) scale(1); }
+                  }
+                `}</style>
+                <path d="M5 5 C7 8, 10 12, 12 13 C14 15, 17 18, 19 19" />
+                <path d="M19 5 C17 7, 14 11, 12 13 C10 15, 7 18, 5 19" />
+              </svg>
+              <span className="text-[10px] tabular-nums opacity-80">X váltogatása!</span>
+            </IconButton>
+
           <WideButton
-            label="X alakjának változtatása"
+            label="Szűrők"
             onClick={() => onConfigOpenChange(!isConfigOpen)}
             icon={
               <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -253,16 +272,6 @@ export function ControlBar({
             </div>
 
             <div className="pr-10 flex items-center gap-2 overflow-x-auto whitespace-nowrap [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-              <ButtonGroup label="Váltogasd">
-                <IconButton label="Váltogasd" onClick={onRegenerate} compact>
-                  <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M23 4v6h-6" />
-                    <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" />
-                  </svg>
-                  <span className="text-[10px] tabular-nums opacity-80">{seed}</span>
-                </IconButton>
-              </ButtonGroup>
-
               <ButtonGroup label="Méret">
                 <IconButton label="Kisebb" onClick={onScaleDown} compact>
                   <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
