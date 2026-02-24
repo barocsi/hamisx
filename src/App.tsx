@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react';
 import { Header } from './components/Header';
 import { CameraView } from './components/CameraView';
 import { SplashScreen } from './components/SplashScreen';
+import { CookieConsent } from './components/CookieConsent';
 
 function App() {
   const [started, setStarted] = useState(false);
@@ -9,14 +10,22 @@ function App() {
   const hideChrome = useCallback((hide: boolean) => setChromeHidden(hide), []);
 
   if (!started) {
-    return <SplashScreen onStart={() => setStarted(true)} />;
+    return (
+      <>
+        <CookieConsent />
+        <SplashScreen onStart={() => setStarted(true)} />
+      </>
+    );
   }
 
   return (
-    <div className="flex flex-col h-dvh bg-black text-white">
-      {!chromeHidden && <Header />}
-      <CameraView hideChrome={hideChrome} />
-    </div>
+    <>
+      <CookieConsent />
+      <div className="flex flex-col h-dvh bg-black text-white">
+        {!chromeHidden && <Header />}
+        <CameraView hideChrome={hideChrome} />
+      </div>
+    </>
   );
 }
 
