@@ -24,9 +24,9 @@ function bezierPoint(
  * Generate a seed-based base color in typical ballpoint blue range.
  */
 function seedColor(rand: () => number): [number, number, number] {
-  const r = 8 + Math.floor(rand() * 20);
-  const g = 25 + Math.floor(rand() * 35);
-  const b = 120 + Math.floor(rand() * 60);
+  const r = 12 + Math.floor(rand() * 25);
+  const g = 25 + Math.floor(rand() * 25);
+  const b = 100 + Math.floor(rand() * 30);
   return [r, g, b];
 }
 
@@ -202,7 +202,7 @@ export function drawX(
   seed: number,
   thickness: number = 1.0,
   randomness: number = 0.0,
-  contrast: number = 0.0,
+  contrast: number = 0.2,
 ) {
   const rand = mulberry32(seed);
   const half = size / 2;
@@ -228,7 +228,7 @@ export function drawX(
     let bx = half - rand() * size * 0.06 * randomness;
     let by = sign * (half - rand() * size * 0.06 * randomness);
 
-    const bowAmount = size * (0.08 + randomness * 0.25);
+    const bowAmount = size * (0.3 + randomness * 0.3);
     let c1x = -half * 0.33 + (rand() - 0.5) * bowAmount;
     let c1y = sign * (-half * 0.33) + (rand() - 0.5) * bowAmount;
     let c2x = half * 0.33 + (rand() - 0.5) * bowAmount;
@@ -252,7 +252,7 @@ export function drawX(
   const poolY = (rand() - 0.5) * baseWidth * 0.3 * randomness;
   const poolGrad = ctx.createRadialGradient(poolX, poolY, 0, poolX, poolY, poolSize);
   const [br, bg, bb] = baseColor;
-  const poolDarken = 1 - contrast * 0.6;
+  const poolDarken = 1 - contrast * 0.7;
   poolGrad.addColorStop(0, `rgba(${Math.floor(br * poolDarken)}, ${Math.floor(bg * poolDarken)}, ${Math.floor(bb * poolDarken)}, ${0.18 + contrast * 0.15})`);
   poolGrad.addColorStop(0.5, `rgba(${Math.floor(br * poolDarken)}, ${Math.floor(bg * poolDarken)}, ${Math.floor(bb * poolDarken)}, ${0.08 + contrast * 0.08})`);
   poolGrad.addColorStop(1, `rgba(${br}, ${bg}, ${bb}, 0)`);
