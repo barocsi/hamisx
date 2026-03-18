@@ -13,10 +13,10 @@ export function useCamera() {
 
     async function start() {
       try {
-        // Use front (user-facing) camera
+        // Try environment (rear) camera first
         stream = await navigator.mediaDevices.getUserMedia({
           video: {
-            facingMode: { exact: 'user' },
+            facingMode: { ideal: 'environment' },
             width: { ideal: 1920 },
             height: { ideal: 1080 },
           },
@@ -24,10 +24,9 @@ export function useCamera() {
         });
       } catch {
         try {
-          // Fallback: try front camera without exact constraint
+          // Fallback to any camera
           stream = await navigator.mediaDevices.getUserMedia({
             video: {
-              facingMode: 'user',
               width: { ideal: 1920 },
               height: { ideal: 1080 },
             },
