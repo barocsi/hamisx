@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 export type CameraStatus = 'loading' | 'active' | 'error';
 
@@ -6,17 +6,22 @@ export function useCamera() {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [status, setStatus] = useState<CameraStatus>('loading');
   const [error, setError] = useState<string>('');
+  const [facingMode, setFacingMode] = useState<'environment' | 'user'>('environment');
+  const streamRef = useRef<MediaStream | null>(null);
 
   useEffect(() => {
     let cancelled = false;
-    let stream: MediaStream | null = null;
 
     async function start() {
+      // Stop previous stream
+      streamRef.current?.getTracks().forEach((t) => t.stop());
+      streamRef.current = null;
+
+      let stream: MediaStream | null = null;
       try {
-        // Try environment (rear) camera first
         stream = await navigator.mediaDevices.getUserMedia({
           video: {
-            facingMode: { ideal: 'environment' },
+            facingMode: { ideal: facingMode },
             width: { ideal: 1920 },
             height: { ideal: 1080 },
           },
@@ -49,6 +54,8 @@ export function useCamera() {
         return;
       }
 
+      streamRef.current = stream;
+
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
         try {
@@ -65,9 +72,14 @@ export function useCamera() {
 
     return () => {
       cancelled = true;
-      stream?.getTracks().forEach((t) => t.stop());
+      streamRef.current?.getTracks().forEach((t) => t.stop());
+      streamRef.current = null;
     };
+  }, [facingMode]);
+
+  const switchCamera = useCallback(() => {
+    setFacingMode((m) => (m === 'environment' ? 'user' : 'environment'));
   }, []);
 
-  return { videoRef, status, error };
+  return { videoRef, status, error, facingMode, switchCamera };
 }

@@ -110,6 +110,7 @@ export function SplashScreen({ onStart }: { onStart: () => void }) {
       >
         {isMobile ? 'Indítás' : 'Folytatás asztali gépen'}
       </button>
+      <p className="mt-3 text-xs text-zinc-500 text-center max-w-xs">Ez egy webalkalmazás, nem tárol képet, nincs adatbázisa.</p>
     </div>
   );
 }

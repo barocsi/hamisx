@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useCamera } from '../hooks/useCamera';
 import { useFullscreen } from '../hooks/useFullscreen';
 import { drawX, randomSeed } from '../utils/drawX';
@@ -6,7 +6,12 @@ import { drawMagnifier } from '../utils/magnifier';
 import { ControlBar } from './ControlBar';
 
 export function CameraView({ hideChrome }: { hideChrome: (hide: boolean) => void }) {
-  const { videoRef, status, error } = useCamera();
+  const { videoRef, status, error, facingMode, switchCamera } = useCamera();
+  const isMobile = useMemo(() => {
+    return /Android|iPhone|iPad|iPod|webOS|BlackBerry|IEMobile|Opera Mini/i.test(
+      navigator.userAgent,
+    ) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  }, []);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const offscreenRef = useRef<HTMLCanvasElement | null>(null);
@@ -103,7 +108,16 @@ export function CameraView({ hideChrome }: { hideChrome: (hide: boolean) => void
       if (isEditor) {
         offCtx.drawImage(capturedImage!, 0, 0, vw, vh);
       } else {
-        offCtx.drawImage(video!, 0, 0, vw, vh);
+        // Mirror front camera preview so it looks like a natural mirror
+        if (facingMode === 'user') {
+          offCtx.save();
+          offCtx.translate(vw, 0);
+          offCtx.scale(-1, 1);
+          offCtx.drawImage(video!, 0, 0, vw, vh);
+          offCtx.restore();
+        } else {
+          offCtx.drawImage(video!, 0, 0, vw, vh);
+        }
       }
 
       // In editor mode: composite X overlay, magnifier, drag indicator
@@ -221,7 +235,7 @@ export function CameraView({ hideChrome }: { hideChrome: (hide: boolean) => void
 
     rafRef.current = requestAnimationFrame(render);
     return () => cancelAnimationFrame(rafRef.current);
-  }, [status, seed, xScale, xThickness, randomness, contrast, xPos, focusPoint, videoRef, capturedImage]);
+  }, [status, seed, xScale, xThickness, randomness, contrast, xPos, focusPoint, videoRef, capturedImage, facingMode]);
 
   // Map screen coords to canvas coords
   const screenToCanvas = useCallback(
@@ -287,6 +301,11 @@ export function CameraView({ hideChrome }: { hideChrome: (hide: boolean) => void
     snap.width = video.videoWidth;
     snap.height = video.videoHeight;
     const ctx = snap.getContext('2d')!;
+    // Mirror front camera so the capture matches the preview
+    if (facingMode === 'user') {
+      ctx.translate(snap.width, 0);
+      ctx.scale(-1, 1);
+    }
     ctx.drawImage(video, 0, 0, snap.width, snap.height);
     setCapturedImage(snap);
     // Reset X position to center for the new image
@@ -294,7 +313,7 @@ export function CameraView({ hideChrome }: { hideChrome: (hide: boolean) => void
     setFocusPoint(null);
     // Reset pulse animation timer
     pulseStateRef.current.startTime = Date.now();
-  }, [videoRef]);
+  }, [videoRef, facingMode]);
 
   // Save flow: fullscreen-capable → instructions → preview; otherwise → download → popup
   const [saveStep, setSaveStep] = useState<'idle' | 'instructions' | 'preview' | 'downloaded'>('idle');
@@ -478,27 +497,48 @@ export function CameraView({ hideChrome }: { hideChrome: (hide: boolean) => void
                     1. Fotózd le a papírt!
                   </span>
                 </div>
-                <button
-                  onClick={() => { window.gtag?.('event', 'capture_photo', { event_category: 'camera' }); handleCapture(); }}
-                  aria-label="Fotó"
-                  className="absolute bottom-6 left-1/2 -translate-x-1/2 z-20 w-16 h-16 active:scale-90 transition"
-                >
-                  {/* Red ring — offset left & up */}
-                  <div className="absolute inset-0 rounded-full border-[3px] border-red-500 opacity-80" style={{ transform: 'translate(-2px, -1.5px)' }} />
-                  {/* Green ring — offset right & down */}
-                  <div className="absolute inset-0 rounded-full border-[3px] border-green-500 opacity-80" style={{ transform: 'translate(2px, 1.5px)' }} />
-                  {/* White main ring */}
-                  <div className="absolute inset-0 rounded-full border-[3px] border-white bg-white/10 shadow-lg" />
-                  {/* Inner circle with same glitch */}
-                  <div className="absolute inset-[5px] rounded-full border-2 border-red-500/60" style={{ transform: 'translate(-2px, -1.5px)' }} />
-                  <div className="absolute inset-[5px] rounded-full border-2 border-green-500/60" style={{ transform: 'translate(2px, 1.5px)' }} />
-                  <div className="absolute inset-[5px] rounded-full border-2 border-white/60" />
-                  {/* Camera icon */}
-                  <svg viewBox="0 0 24 24" className="absolute inset-0 m-auto w-7 h-7 text-white drop-shadow" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
-                    <circle cx="12" cy="13" r="4" />
-                  </svg>
-                </button>
+                <div className="absolute bottom-6 inset-x-0 z-20 flex items-center justify-center gap-6">
+                  {/* Camera switch button — mobile only */}
+                  {isMobile && (
+                    <button
+                      onClick={() => { window.gtag?.('event', 'switch_camera', { event_category: 'camera', value: facingMode === 'environment' ? 'user' : 'environment' }); switchCamera(); }}
+                      aria-label="Kamera váltás"
+                      className="w-11 h-11 rounded-full bg-zinc-800/70 backdrop-blur border border-zinc-700/40 flex items-center justify-center active:scale-90 transition"
+                    >
+                      <svg viewBox="0 0 24 24" className="w-5 h-5 text-white" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M20 16v4a2 2 0 0 1-2 2h-4" />
+                        <polyline points="14 22 20 16 20 22" />
+                        <path d="M4 8V4a2 2 0 0 1 2-2h4" />
+                        <polyline points="10 2 4 8 4 2" />
+                        <rect x="2" y="6" width="8" height="8" rx="1" />
+                        <rect x="14" y="10" width="8" height="8" rx="1" />
+                      </svg>
+                    </button>
+                  )}
+
+                  {/* Shutter button */}
+                  <button
+                    onClick={() => { window.gtag?.('event', 'capture_photo', { event_category: 'camera' }); handleCapture(); }}
+                    aria-label="Fotó"
+                    className="relative w-16 h-16 active:scale-90 transition"
+                  >
+                    {/* Red ring — offset left & up */}
+                    <div className="absolute inset-0 rounded-full border-[3px] border-red-500 opacity-80" style={{ transform: 'translate(-2px, -1.5px)' }} />
+                    {/* Green ring — offset right & down */}
+                    <div className="absolute inset-0 rounded-full border-[3px] border-green-500 opacity-80" style={{ transform: 'translate(2px, 1.5px)' }} />
+                    {/* White main ring */}
+                    <div className="absolute inset-0 rounded-full border-[3px] border-white bg-white/10 shadow-lg" />
+                    {/* Inner circle with same glitch */}
+                    <div className="absolute inset-[5px] rounded-full border-2 border-red-500/60" style={{ transform: 'translate(-2px, -1.5px)' }} />
+                    <div className="absolute inset-[5px] rounded-full border-2 border-green-500/60" style={{ transform: 'translate(2px, 1.5px)' }} />
+                    <div className="absolute inset-[5px] rounded-full border-2 border-white/60" />
+                    {/* Camera icon */}
+                    <svg viewBox="0 0 24 24" className="absolute inset-0 m-auto w-7 h-7 text-white drop-shadow" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+                      <circle cx="12" cy="13" r="4" />
+                    </svg>
+                  </button>
+                </div>
               </>
             )}
 
