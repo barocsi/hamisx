@@ -18,7 +18,7 @@ export function CameraView({ hideChrome }: { hideChrome: (hide: boolean) => void
   const [seed, setSeed] = useState(randomSeed);
   const [xScale, setXScale] = useState(1.0);
   const [xThickness, setXThickness] = useState(1.5);
-  const [randomness, setRandomness] = useState(0.0);
+  const [randomness, setRandomness] = useState(0.5);
   const [contrast, setContrast] = useState(0.5);
   const [isConfigOpen, setIsConfigOpen] = useState(false);
   const [xPos, setXPos] = useState<{ x: number; y: number } | null>(null);
@@ -301,12 +301,23 @@ export function CameraView({ hideChrome }: { hideChrome: (hide: boolean) => void
   const [screenshotUrl, setScreenshotUrl] = useState<string | null>(null);
   const canFullscreen = typeof document.documentElement.requestFullscreen === 'function';
 
+  // Direct download: saves the image file with a believable camera filename
   const handleSave = useCallback(async () => {
+    const offscreen = offscreenRef.current;
+    if (!offscreen) return;
+    const blob = await new Promise<Blob | null>((resolve) =>
+      offscreen.toBlob(resolve, 'image/jpeg', 0.92),
+    );
+    if (!blob) return;
+    const { saveBlob } = await import('../utils/capture');
+    await saveBlob(blob);
+  }, []);
+
+  // Screenshot flow: fullscreen preview or download+popup
+  const handleScreenshot = useCallback(async () => {
     if (canFullscreen) {
-      // Android / desktop: show instructions then fullscreen preview
       setSaveStep('instructions');
     } else {
-      // iOS / no fullscreen: download first, then show info popup
       const offscreen = offscreenRef.current;
       if (!offscreen) return;
       const blob = await new Promise<Blob | null>((resolve) =>
@@ -532,6 +543,7 @@ export function CameraView({ hideChrome }: { hideChrome: (hide: boolean) => void
                   onMoreContrast={() => setContrast((c) => Math.min(c + 0.1, 1.0))}
                   onLessContrast={() => setContrast((c) => Math.max(c - 0.1, 0.0))}
                   onSave={handleSave}
+                  onScreenshot={handleScreenshot}
               onShare={handleShare}
                   onFullscreen={toggleFullscreen}
                   isFullscreen={isFullscreen}
@@ -551,11 +563,12 @@ export function CameraView({ hideChrome }: { hideChrome: (hide: boolean) => void
               onScaleDown={() => setXScale((s) => Math.max(s - 0.25, 0.25))}
               onThicken={() => setXThickness((t) => Math.min(t + 0.25, 4.0))}
               onThin={() => setXThickness((t) => Math.max(t - 0.25, 0.25))}
-              onMoreRandom={() => setRandomness((r) => Math.min(r + 0.1, 1.0))}
-              onLessRandom={() => setRandomness((r) => Math.max(r - 0.1, 0.0))}
+              onMoreRandom={() => setRandomness((r) => Math.min(r + 0.15, 1.0))}
+              onLessRandom={() => setRandomness((r) => Math.max(r - 0.15, 0.0))}
               onMoreContrast={() => setContrast((c) => Math.min(c + 0.1, 1.0))}
               onLessContrast={() => setContrast((c) => Math.max(c - 0.1, 0.0))}
               onSave={handleSave}
+              onScreenshot={handleScreenshot}
               onShare={handleShare}
               onFullscreen={toggleFullscreen}
               isFullscreen={isFullscreen}

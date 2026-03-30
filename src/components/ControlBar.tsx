@@ -15,6 +15,7 @@ interface ControlBarProps {
   onMoreContrast: () => void;
   onLessContrast: () => void;
   onSave: () => void;
+  onScreenshot: () => void;
   onShare?: () => void;
   onFullscreen: () => void;
   isFullscreen: boolean;
@@ -37,14 +38,16 @@ function IconButton({
   compact?: boolean;
   big?: boolean;
   stretch?: boolean;
-  tone?: 'default' | 'success' | 'info';
+  tone?: 'default' | 'success' | 'info' | 'purple';
 }) {
   const toneClass =
     tone === 'success'
       ? 'bg-emerald-500/15 text-emerald-100 border-emerald-400/25 hover:bg-emerald-500/25 hover:border-emerald-400/40 hover:shadow-[0_0_12px_rgba(16,185,129,0.2)] active:bg-emerald-500/30'
       : tone === 'info'
         ? 'bg-blue-500/15 text-blue-100 border-blue-400/25 hover:bg-blue-500/25 hover:border-blue-400/40 hover:shadow-[0_0_12px_rgba(59,130,246,0.2)] active:bg-blue-500/30'
-        : 'bg-zinc-800/45 text-zinc-200 border-zinc-700/35 hover:bg-zinc-700/60 hover:border-zinc-600/50 hover:shadow-[0_0_10px_rgba(255,255,255,0.04)] active:bg-zinc-700/80';
+        : tone === 'purple'
+          ? 'bg-purple-500/15 text-purple-100 border-purple-400/25 hover:bg-purple-500/25 hover:border-purple-400/40 hover:shadow-[0_0_12px_rgba(168,85,247,0.2)] active:bg-purple-500/30'
+          : 'bg-zinc-800/45 text-zinc-200 border-zinc-700/35 hover:bg-zinc-700/60 hover:border-zinc-600/50 hover:shadow-[0_0_10px_rgba(255,255,255,0.04)] active:bg-zinc-700/80';
 
   const sizeClass = big
     ? 'min-w-[104px] min-h-[120px] px-4 py-3'
@@ -161,6 +164,19 @@ function DownloadIcon({ className }: { className?: string }) {
   );
 }
 
+/** Screenshot icon SVG */
+function ScreenshotIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M6 3H3v3" />
+      <path d="M18 3h3v3" />
+      <path d="M6 21H3v-3" />
+      <path d="M18 21h3v-3" />
+      <rect x="7" y="7" width="10" height="10" rx="1" />
+    </svg>
+  );
+}
+
 function RegenerateXIcon({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -193,6 +209,7 @@ export function ControlBar({
   onMoreContrast,
   onLessContrast,
   onSave,
+  onScreenshot,
   onShare,
   onFullscreen,
   isFullscreen,
@@ -215,7 +232,7 @@ export function ControlBar({
   const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
-  // Editor mode: share + save buttons
+  // Editor mode: share + save + screenshot buttons
   const actionButtonsInner = (
     <>
       {onShare && !isIOS && (
@@ -228,6 +245,10 @@ export function ControlBar({
         <DownloadIcon className="w-6 h-6" />
         <span className="text-[10px] font-semibold tracking-tight">Mentés</span>
       </IconButton>
+      <IconButton label="Képernyőkép" onClick={() => { trackEvent('screenshot'); onScreenshot(); }} tone="purple" compact>
+        <ScreenshotIcon className="w-6 h-6" />
+        <span className="text-[10px] font-semibold tracking-tight">Képernyőkép</span>
+      </IconButton>
     </>
   );
 
@@ -238,7 +259,7 @@ export function ControlBar({
   );
 
   const actionButtonsDesktop = (
-    <ButtonGroup label={onShare && !isIOS ? 'Küldés / Mentés' : 'Mentés'}>
+    <ButtonGroup label="Mentés">
       {actionButtonsInner}
     </ButtonGroup>
   );

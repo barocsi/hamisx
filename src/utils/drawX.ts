@@ -26,7 +26,7 @@ function bezierPoint(
 function seedColor(rand: () => number): [number, number, number] {
   const r = 12 + Math.floor(rand() * 25);
   const g = 25 + Math.floor(rand() * 25);
-  const b = 100 + Math.floor(rand() * 30);
+  const b = 120 + Math.floor(rand() * 36);
   return [r, g, b];
 }
 
@@ -228,7 +228,7 @@ export function drawX(
     let bx = half - rand() * size * 0.06 * randomness;
     let by = sign * (half - rand() * size * 0.06 * randomness);
 
-    const bowAmount = size * (0.3 + randomness * 0.3);
+    const bowAmount = size * (0.3 + randomness * 0.55);
     let c1x = -half * 0.33 + (rand() - 0.5) * bowAmount;
     let c1y = sign * (-half * 0.33) + (rand() - 0.5) * bowAmount;
     let c2x = half * 0.33 + (rand() - 0.5) * bowAmount;
