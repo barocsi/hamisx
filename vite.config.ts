@@ -8,6 +8,7 @@ export default defineConfig({
     react(),
     tailwindcss(),
     VitePWA({
+      devOptions: { enabled: true },
       registerType: 'autoUpdate',
       manifest: {
         name: 'HAMIS-(X) - Verd át a Csalókat!',
