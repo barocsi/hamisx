@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useCamera } from '../hooks/useCamera';
 import { useFullscreen } from '../hooks/useFullscreen';
-import { drawX, randomSeed, X_GENERATOR_TYPES, X_COLORS, type XGeneratorType, type XColor } from '../utils/drawX';
+import { drawX, randomSeed, type XGeneratorType, type XColor } from '../utils/drawX';
 import { drawMagnifier } from '../utils/magnifier';
 import { ControlBar } from './ControlBar';
 
