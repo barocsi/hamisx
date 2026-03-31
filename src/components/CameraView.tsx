@@ -28,6 +28,8 @@ export function CameraView({ hideChrome }: { hideChrome: (hide: boolean) => void
   const [generatorType, setGeneratorType] = useState<XGeneratorType>('classic');
   const [xColor, setXColor] = useState<XColor>('blue');
   const [isConfigOpen, setIsConfigOpen] = useState(false);
+  const [mirrored, setMirrored] = useState(facingMode === 'user'); // front camera starts mirrored
+  const [rotation, setRotation] = useState(0); // 0, 90, 180, 270
   const [xPos, setXPos] = useState<{ x: number; y: number } | null>(null);
   const [focusPoint, setFocusPoint] = useState<{ x: number; y: number } | null>(null);
   const isDraggingRef = useRef(false);
@@ -110,8 +112,8 @@ export function CameraView({ hideChrome }: { hideChrome: (hide: boolean) => void
       if (isEditor) {
         offCtx.drawImage(capturedImage!, 0, 0, vw, vh);
       } else {
-        // Mirror front camera preview so it looks like a natural mirror
-        if (facingMode === 'user') {
+        // Mirror preview if toggled on
+        if (mirrored) {
           offCtx.save();
           offCtx.translate(vw, 0);
           offCtx.scale(-1, 1);
@@ -239,7 +241,7 @@ export function CameraView({ hideChrome }: { hideChrome: (hide: boolean) => void
 
     rafRef.current = requestAnimationFrame(render);
     return () => cancelAnimationFrame(rafRef.current);
-  }, [status, seed, xScale, xThickness, randomness, contrast, generatorType, xColor, xPos, focusPoint, videoRef, capturedImage, facingMode]);
+  }, [status, seed, xScale, xThickness, randomness, contrast, generatorType, xColor, xPos, focusPoint, videoRef, capturedImage, mirrored, rotation]);
 
   // Map screen coords to canvas coords
   const screenToCanvas = useCallback(
@@ -301,23 +303,36 @@ export function CameraView({ hideChrome }: { hideChrome: (hide: boolean) => void
   const handleCapture = useCallback(() => {
     const video = videoRef.current;
     if (!video || video.videoWidth === 0) return;
+    const vw = video.videoWidth;
+    const vh = video.videoHeight;
+    const isRotated = rotation === 90 || rotation === 270;
     const snap = document.createElement('canvas');
-    snap.width = video.videoWidth;
-    snap.height = video.videoHeight;
+    snap.width = isRotated ? vh : vw;
+    snap.height = isRotated ? vw : vh;
     const ctx = snap.getContext('2d')!;
-    // Mirror front camera so the capture matches the preview
-    if (facingMode === 'user') {
-      ctx.translate(snap.width, 0);
+
+    ctx.save();
+    // Apply rotation
+    if (rotation) {
+      ctx.translate(snap.width / 2, snap.height / 2);
+      ctx.rotate((rotation * Math.PI) / 180);
+      ctx.translate(-vw / 2, -vh / 2);
+    }
+    // Mirror capture to match the preview
+    if (mirrored) {
+      ctx.translate(vw, 0);
       ctx.scale(-1, 1);
     }
-    ctx.drawImage(video, 0, 0, snap.width, snap.height);
+    ctx.drawImage(video, 0, 0, vw, vh);
+    ctx.restore();
+
     setCapturedImage(snap);
     // Reset X position to center for the new image
     setXPos(null);
     setFocusPoint(null);
     // Reset pulse animation timer
     pulseStateRef.current.startTime = Date.now();
-  }, [videoRef, facingMode]);
+  }, [videoRef, mirrored, rotation]);
 
   // Save flow: fullscreen-capable → instructions → preview; otherwise → download → popup
   const [saveStep, setSaveStep] = useState<'idle' | 'instructions' | 'preview' | 'downloaded'>('idle');
@@ -488,12 +503,13 @@ export function CameraView({ hideChrome }: { hideChrome: (hide: boolean) => void
               onPointerUp={handlePointerUp}
               onPointerCancel={handlePointerUp}
               className="absolute touch-none"
+              style={!isEditor && rotation ? { transform: `rotate(${rotation}deg)`, transformOrigin: 'center center' } : undefined}
             />
 
             {/* Capture mode: instructional text + shutter button overlaid on camera */}
             {!isEditor && (
               <>
-                <div className="absolute inset-x-0 bottom-[104px] flex justify-center pointer-events-none z-10">
+                <div className="absolute inset-x-0 bottom-[130px] flex justify-center pointer-events-none z-10">
                   <span
                     className="text-white text-2xl font-semibold text-center px-5 py-2 rounded-xl bg-black/10"
                     style={{ textShadow: '0 2px 8px rgba(0,0,0,0.7), 0 0 2px rgba(0,0,0,0.5)' }}
@@ -501,25 +517,7 @@ export function CameraView({ hideChrome }: { hideChrome: (hide: boolean) => void
                     1. Fotózd le a papírt!
                   </span>
                 </div>
-                <div className="absolute bottom-6 inset-x-0 z-20 flex items-center justify-center gap-6">
-                  {/* Camera switch button — mobile only */}
-                  {isMobile && (
-                    <button
-                      onClick={() => { window.gtag?.('event', 'switch_camera', { event_category: 'camera', value: facingMode === 'environment' ? 'user' : 'environment' }); switchCamera(); }}
-                      aria-label="Kamera váltás"
-                      className="w-11 h-11 rounded-full bg-zinc-800/70 backdrop-blur border border-zinc-700/40 flex items-center justify-center active:scale-90 transition"
-                    >
-                      <svg viewBox="0 0 24 24" className="w-5 h-5 text-white" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <path d="M20 16v4a2 2 0 0 1-2 2h-4" />
-                        <polyline points="14 22 20 16 20 22" />
-                        <path d="M4 8V4a2 2 0 0 1 2-2h4" />
-                        <polyline points="10 2 4 8 4 2" />
-                        <rect x="2" y="6" width="8" height="8" rx="1" />
-                        <rect x="14" y="10" width="8" height="8" rx="1" />
-                      </svg>
-                    </button>
-                  )}
-
+                <div className="absolute bottom-4 inset-x-0 z-20 flex flex-col items-center gap-3">
                   {/* Shutter button */}
                   <button
                     onClick={() => { window.gtag?.('event', 'capture_photo', { event_category: 'camera' }); handleCapture(); }}
@@ -542,6 +540,54 @@ export function CameraView({ hideChrome }: { hideChrome: (hide: boolean) => void
                       <circle cx="12" cy="13" r="4" />
                     </svg>
                   </button>
+
+                  {/* Small function buttons row */}
+                  <div className="flex items-center gap-4">
+                    {/* Switch camera — mobile only */}
+                    {isMobile && (
+                      <button
+                        onClick={() => { window.gtag?.('event', 'switch_camera', { event_category: 'camera', value: facingMode === 'environment' ? 'user' : 'environment' }); switchCamera(); setMirrored(facingMode === 'environment'); }}
+                        aria-label="Kamera váltás"
+                        className="w-10 h-10 rounded-full bg-zinc-800/70 backdrop-blur border border-zinc-700/40 flex items-center justify-center active:scale-90 transition"
+                      >
+                        <svg viewBox="0 0 24 24" className="w-[18px] h-[18px] text-white" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M20 16v4a2 2 0 0 1-2 2h-4" />
+                          <polyline points="14 22 20 16 20 22" />
+                          <path d="M4 8V4a2 2 0 0 1 2-2h4" />
+                          <polyline points="10 2 4 8 4 2" />
+                          <rect x="2" y="6" width="8" height="8" rx="1" />
+                          <rect x="14" y="10" width="8" height="8" rx="1" />
+                        </svg>
+                      </button>
+                    )}
+
+                    {/* Mirror button */}
+                    <button
+                      onClick={() => { window.gtag?.('event', 'toggle_mirror', { event_category: 'camera', value: mirrored ? 'off' : 'on' }); setMirrored(m => !m); }}
+                      aria-label="Tükrözés"
+                      className={`w-10 h-10 rounded-full backdrop-blur border flex items-center justify-center active:scale-90 transition ${mirrored ? 'bg-white/20 border-white/50' : 'bg-zinc-800/70 border-zinc-700/40'}`}
+                    >
+                      <svg viewBox="0 0 24 24" className="w-[18px] h-[18px] text-white" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M12 3v18" />
+                        <path d="M8 7l-4 5 4 5" />
+                        <path d="M16 7l4 5-4 5" />
+                      </svg>
+                    </button>
+
+                    {/* Rotate button */}
+                    <button
+                      onClick={() => { window.gtag?.('event', 'rotate_camera', { event_category: 'camera', value: ((rotation + 90) % 360).toString() }); setRotation(r => (r + 90) % 360); }}
+                      aria-label="Forgatás"
+                      className={`w-10 h-10 rounded-full backdrop-blur border flex items-center justify-center active:scale-90 transition ${rotation ? 'bg-white/20 border-white/50' : 'bg-zinc-800/70 border-zinc-700/40'}`}
+                    >
+                      <svg viewBox="0 0 24 24" className="w-[18px] h-[18px] text-white" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M21 2v6h-6" />
+                        <path d="M21 8A9 9 0 0 0 5.64 5.64" />
+                        <path d="M3 22v-6h6" />
+                        <path d="M3 16a9 9 0 0 0 15.36 2.36" />
+                      </svg>
+                    </button>
+                  </div>
                 </div>
               </>
             )}
