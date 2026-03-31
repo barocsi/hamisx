@@ -337,11 +337,6 @@ export function ControlBar({
                 <line x1="17" y1="16" x2="23" y2="16" />
               </svg>
             }
-            rightIcon={
-              <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                {isConfigOpen ? <polyline points="6 15 12 9 18 15" /> : <polyline points="6 9 12 15 18 9" />}
-              </svg>
-            }
           />
 
           {actionButtonsMobile}
