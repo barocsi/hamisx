@@ -133,7 +133,7 @@ function WideButton({
   label: string;
   onClick: () => void;
   icon: React.ReactNode;
-  rightIcon: React.ReactNode;
+  rightIcon?: React.ReactNode;
 }) {
   return (
     <button
@@ -154,7 +154,7 @@ function WideButton({
     >
       <span className="shrink-0">{icon}</span>
       <span className="truncate text-sm font-medium">{label}</span>
-      <span className="ml-auto shrink-0 text-zinc-300">{rightIcon}</span>
+      {rightIcon && <span className="ml-auto shrink-0 text-zinc-300">{rightIcon}</span>}
     </button>
   );
 }
