@@ -1,6 +1,31 @@
+import { X_GENERATOR_TYPES, X_COLORS, type XGeneratorType, type XColor } from '../utils/drawX';
+
 function trackEvent(action: string) {
   window.gtag?.('event', action, { event_category: 'controlbar' });
 }
+
+const TYPE_LABELS: Record<XGeneratorType, string> = {
+  classic: 'Alap',
+  bold: 'Vastag',
+  tiny: 'Apró',
+  wild: 'Vad',
+  offset: 'Ferde',
+  cross: 'Plusz',
+};
+
+const COLOR_LABELS: Record<XColor, string> = {
+  blue: 'Kék',
+  red: 'Piros',
+  green: 'Zöld',
+  black: 'Fekete',
+};
+
+const COLOR_CSS: Record<XColor, string> = {
+  blue: '#3b82f6',
+  red: '#ef4444',
+  green: '#22c55e',
+  black: '#a1a1aa',
+};
 
 interface ControlBarProps {
   mode?: 'capture' | 'editor';
@@ -14,6 +39,10 @@ interface ControlBarProps {
   onLessRandom: () => void;
   onMoreContrast: () => void;
   onLessContrast: () => void;
+  generatorType: XGeneratorType;
+  onGeneratorTypeChange: (type: XGeneratorType) => void;
+  xColor: XColor;
+  onColorChange: (color: XColor) => void;
   onSave: () => void;
   onScreenshot: () => void;
   onShare?: () => void;
@@ -208,6 +237,10 @@ export function ControlBar({
   onLessRandom,
   onMoreContrast,
   onLessContrast,
+  generatorType,
+  onGeneratorTypeChange,
+  xColor,
+  onColorChange,
   onSave,
   onScreenshot,
   onShare,
@@ -269,9 +302,23 @@ export function ControlBar({
       {/* Mobile: accordion + save */}
       <div className="md:hidden">
         <div className="flex items-stretch gap-2">
+            <IconButton label="Típus váltás" onClick={() => {
+              const idx = X_GENERATOR_TYPES.indexOf(generatorType);
+              const next = X_GENERATOR_TYPES[(idx + 1) % X_GENERATOR_TYPES.length];
+              trackEvent(`type_${next}`);
+              onGeneratorTypeChange(next);
+            }} compact>
+              <RegenerateXIcon className="w-5 h-5" />
+              <span className="text-[10px] tabular-nums opacity-80">{TYPE_LABELS[generatorType]}</span>
+            </IconButton>
+
             <IconButton label="X váltogatása!" onClick={() => { trackEvent('regenerate'); onRegenerate(); }} compact>
-              <RegenerateXIcon className="w-5 h-5 animate-[wobble_3s_ease-in-out_infinite]" />
-              <span className="text-[10px] tabular-nums opacity-80">X váltogatása!</span>
+              <svg viewBox="0 0 24 24" className="w-5 h-5 animate-[wobble_3s_ease-in-out_infinite]" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M1 4v6h6" />
+                <path d="M23 20v-6h-6" />
+                <path d="M20.49 9A9 9 0 0 0 5.64 5.64L1 10M23 14l-4.64 4.36A9 9 0 0 1 3.51 15" />
+              </svg>
+              <span className="text-[10px] tabular-nums opacity-80">Hangol</span>
             </IconButton>
 
           <WideButton
@@ -335,6 +382,18 @@ export function ControlBar({
                 </IconButton>
               </ButtonGroup>
 
+              <ButtonGroup label="Szín">
+                <IconButton label="Szín váltás" onClick={() => {
+                  const idx = X_COLORS.indexOf(xColor);
+                  const next = X_COLORS[(idx + 1) % X_COLORS.length];
+                  trackEvent(`color_${next}`);
+                  onColorChange(next);
+                }} compact>
+                  <div className="w-5 h-5 rounded-full border border-zinc-500/50" style={{ backgroundColor: COLOR_CSS[xColor] }} />
+                  <span className="text-[10px] leading-none">{COLOR_LABELS[xColor]}</span>
+                </IconButton>
+              </ButtonGroup>
+
               <ButtonGroup label="Vastagság">
                 <IconButton label="Vékonyabb" onClick={() => { trackEvent('thin'); onThin(); }} compact>
                   <svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -373,6 +432,7 @@ export function ControlBar({
                   </svg>
                 </IconButton>
               </ButtonGroup>
+
             </div>
           </div>
         </div>
@@ -380,9 +440,24 @@ export function ControlBar({
 
       {/* Desktop/tablet: keep richer layout */}
       <div className="hidden md:flex items-stretch gap-2">
+        <ButtonGroup label={TYPE_LABELS[generatorType]}>
+          <IconButton label="Típus váltás" onClick={() => {
+            const idx = X_GENERATOR_TYPES.indexOf(generatorType);
+            const next = X_GENERATOR_TYPES[(idx + 1) % X_GENERATOR_TYPES.length];
+            trackEvent(`type_${next}`);
+            onGeneratorTypeChange(next);
+          }} compact>
+            <RegenerateXIcon className="w-5 h-5" />
+          </IconButton>
+        </ButtonGroup>
+
         <ButtonGroup label="Váltogasd">
           <IconButton label="Váltogasd" onClick={() => { trackEvent('regenerate'); onRegenerate(); }} compact>
-            <RegenerateXIcon className="w-5 h-5 animate-[wobble_3s_ease-in-out_infinite]" />
+            <svg viewBox="0 0 24 24" className="w-5 h-5 animate-[wobble_3s_ease-in-out_infinite]" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M1 4v6h6" />
+              <path d="M23 20v-6h-6" />
+              <path d="M20.49 9A9 9 0 0 0 5.64 5.64L1 10M23 14l-4.64 4.36A9 9 0 0 1 3.51 15" />
+            </svg>
           </IconButton>
         </ButtonGroup>
 
@@ -399,6 +474,18 @@ export function ControlBar({
               <line x1="7" y1="11" x2="15" y2="11" />
               <line x1="11" y1="7" x2="11" y2="15" />
             </svg>
+          </IconButton>
+        </ButtonGroup>
+
+        <ButtonGroup label="Szín">
+          <IconButton label="Szín váltás" onClick={() => {
+            const idx = X_COLORS.indexOf(xColor);
+            const next = X_COLORS[(idx + 1) % X_COLORS.length];
+            trackEvent(`color_${next}`);
+            onColorChange(next);
+          }} compact>
+            <div className="w-5 h-5 rounded-full border border-zinc-500/50" style={{ backgroundColor: COLOR_CSS[xColor] }} />
+            <span className="text-[10px] leading-none">{COLOR_LABELS[xColor]}</span>
           </IconButton>
         </ButtonGroup>
 

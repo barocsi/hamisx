@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useCamera } from '../hooks/useCamera';
 import { useFullscreen } from '../hooks/useFullscreen';
-import { drawX, randomSeed } from '../utils/drawX';
+import { drawX, randomSeed, X_GENERATOR_TYPES, X_COLORS, type XGeneratorType, type XColor } from '../utils/drawX';
 import { drawMagnifier } from '../utils/magnifier';
 import { ControlBar } from './ControlBar';
 
@@ -25,6 +25,8 @@ export function CameraView({ hideChrome }: { hideChrome: (hide: boolean) => void
   const [xThickness, setXThickness] = useState(1.5);
   const [randomness, setRandomness] = useState(0.5);
   const [contrast, setContrast] = useState(0.5);
+  const [generatorType, setGeneratorType] = useState<XGeneratorType>('classic');
+  const [xColor, setXColor] = useState<XColor>('blue');
   const [isConfigOpen, setIsConfigOpen] = useState(false);
   const [xPos, setXPos] = useState<{ x: number; y: number } | null>(null);
   const [focusPoint, setFocusPoint] = useState<{ x: number; y: number } | null>(null);
@@ -124,7 +126,7 @@ export function CameraView({ hideChrome }: { hideChrome: (hide: boolean) => void
       if (isEditor) {
         // 2. Render/cache X overlay at higher resolution
         const xSize = Math.min(vw, vh) * 0.05 * xScale;
-        const xParamsKey = `${seed}-${xSize}-${xThickness}-${randomness}-${contrast}`;
+        const xParamsKey = `${seed}-${xSize}-${xThickness}-${randomness}-${contrast}-${generatorType}-${xColor}`;
 
         if (xCacheParamsRef.current !== xParamsKey) {
           const oversample = 3;
@@ -143,7 +145,9 @@ export function CameraView({ hideChrome }: { hideChrome: (hide: boolean) => void
             seed,
             xThickness,
             randomness,
-            contrast
+            contrast,
+            generatorType,
+            xColor
           );
 
           xCacheParamsRef.current = xParamsKey;
@@ -235,7 +239,7 @@ export function CameraView({ hideChrome }: { hideChrome: (hide: boolean) => void
 
     rafRef.current = requestAnimationFrame(render);
     return () => cancelAnimationFrame(rafRef.current);
-  }, [status, seed, xScale, xThickness, randomness, contrast, xPos, focusPoint, videoRef, capturedImage, facingMode]);
+  }, [status, seed, xScale, xThickness, randomness, contrast, generatorType, xColor, xPos, focusPoint, videoRef, capturedImage, facingMode]);
 
   // Map screen coords to canvas coords
   const screenToCanvas = useCallback(
@@ -582,6 +586,10 @@ export function CameraView({ hideChrome }: { hideChrome: (hide: boolean) => void
                   onLessRandom={() => setRandomness((r) => Math.max(r - 0.1, 0.0))}
                   onMoreContrast={() => setContrast((c) => Math.min(c + 0.1, 1.0))}
                   onLessContrast={() => setContrast((c) => Math.max(c - 0.1, 0.0))}
+                  generatorType={generatorType}
+                  onGeneratorTypeChange={setGeneratorType}
+                  xColor={xColor}
+                  onColorChange={setXColor}
                   onSave={handleSave}
                   onScreenshot={handleScreenshot}
               onShare={handleShare}
@@ -607,6 +615,10 @@ export function CameraView({ hideChrome }: { hideChrome: (hide: boolean) => void
               onLessRandom={() => setRandomness((r) => Math.max(r - 0.15, 0.0))}
               onMoreContrast={() => setContrast((c) => Math.min(c + 0.1, 1.0))}
               onLessContrast={() => setContrast((c) => Math.max(c - 0.1, 0.0))}
+              generatorType={generatorType}
+              onGeneratorTypeChange={setGeneratorType}
+              xColor={xColor}
+              onColorChange={setXColor}
               onSave={handleSave}
               onScreenshot={handleScreenshot}
               onShare={handleShare}
